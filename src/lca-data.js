@@ -16,6 +16,12 @@
     norm: 'GWP-total nach DIN EN 15804+A2, Gebäudebilanz nach DIN EN 15978, Module A1–A3 + B4 + C3 + C4 (ohne D)',
   };
 
+  /** Quelle der Nutzungsdauern. */
+  const RSL_QUELLE = {
+    text: 'BBSR: BNB Nutzungsdauern von Bauteilen, Stand 13.03.2026 (KG 300)',
+    link: 'https://www.nachhaltigesbauen.de/austausch/nutzungsdauern-von-bauteilen/',
+  };
+
   /** Betrachtungszeiträume in Jahren (Vorgabe Aufgabenstellung). */
   const ZEITRAEUME = [30, 50];
 
@@ -71,44 +77,46 @@
    *   'glas'     m² Glas je m² Fenster = 1 − Rahmenanteil
    *   'beschlag' Stück je m² Fenster = Anzahl Fenster / Fensterfläche
    * daemmung: true -> Dicke kommt aus der U-Wert-Berechnung (Modul Sanierung, gleiches U nach GModG).
-   * rsl = Nutzungsdauer in Jahren (Annahme in Anlehnung an BBSR-Tabelle, bitte prüfen).
+   * rsl = Nutzungsdauer in Jahren nach BBSR-Tabelle „Nutzungsdauern von Bauteilen“, Stand 13.03.2026 (siehe RSL_QUELLE);
+   *       „≥ 50“ ist als 50 eingetragen (kein Austausch in 50 Jahren). bbsr = Code und Wert aus der Tabelle.
+   *       Die Excel (docs/) rechnet noch mit den älteren Annahmen (40/50/30 a).
    */
   const S = (o) => o;
   const SCHICHTEN = {
     wdvs: [
-      S({ code: 'W-KLEB', name: 'Klebemörtel', wahl: 'FIX', ds: 'ARMP', art: 'direkt', menge: 4.5, verschnitt: 0.05, rsl: 40, hinweis: 'Annahme: 4,5 kg/m² Klebemörtel (üblich 4–5 kg/m², Randwulst-Punkt-Verfahren)' }),
-      S({ code: 'W-D-MW', name: 'Dämmung: Mineralwolle', wahl: 'mw', ds: 'MW_WDVS', art: 'volumen', d: 0.16, daemmung: true, verschnitt: 0.03, rsl: 40, hinweis: 'Dicke aus U-Wert-Berechnung (Startwert Excel 160 mm)' }),
-      S({ code: 'W-D-EPS', name: 'Dämmung: EPS', wahl: 'eps', ds: 'EPS15', art: 'volumen', d: 0.16, daemmung: true, verschnitt: 0.03, rsl: 40, hinweis: 'Dicke aus U-Wert-Berechnung (Startwert Excel 160 mm)' }),
-      S({ code: 'W-D-HF', name: 'Dämmung: Holzfaser', wahl: 'holzfaser', ds: 'HF', art: 'volumen', d: 0.18, daemmung: true, verschnitt: 0.03, rsl: 40, hinweis: 'Dicke aus U-Wert-Berechnung (Startwert Excel 180 mm)' }),
-      S({ code: 'W-DUEB', name: 'Dübel', wahl: 'FIX', ds: 'NYLON', art: 'direkt', menge: 0.12, verschnitt: 0, rsl: 40, hinweis: 'Annahme: 6 Dübel/m² · 0,02 kg/Stk; Datensatz ist Proxy (PA 6.6)' }),
-      S({ code: 'W-ARM', name: 'Armierungsmörtel (Unterputz)', wahl: 'FIX', ds: 'ARMP', art: 'masse', d: 0.004, verschnitt: 0.05, rsl: 40, hinweis: 'Annahme: 4 mm Armierungsschicht' }),
-      S({ code: 'W-GEW', name: 'Armierungsgewebe', wahl: 'FIX', ds: 'GEW', art: 'flaeche', verschnitt: 0.10, rsl: 40, hinweis: 'Annahme: 10 % Überlappung als Zuschlag' }),
-      S({ code: 'W-P-MIN', name: 'Oberputz: mineralischer Putz', wahl: 'mineralisch', ds: 'NORMP', art: 'masse', d: 0.003, verschnitt: 0.05, rsl: 40, hinweis: 'Annahme: 3 mm Oberputz (Kornstärke)' }),
-      S({ code: 'W-P-SIL', name: 'Oberputz: Silikatputz', wahl: 'silikat', ds: 'DISP', art: 'direkt', menge: 3.0, d: 0.002, verschnitt: 0.05, rsl: 40, hinweis: 'Annahme: 3,0 kg/m² (pastöser Putz, 2 mm Korn); Datensatz ist Proxy (Dispersionsputz)' }),
+      S({ code: 'W-KLEB', name: 'Klebemörtel', wahl: 'FIX', ds: 'ARMP', art: 'direkt', menge: 4.5, verschnitt: 0.05, rsl: 50, bbsr: '335.614 WDVS (abZ/aBG): ≥ 50', hinweis: 'Annahme: 4,5 kg/m² Klebemörtel (üblich 4–5 kg/m², Randwulst-Punkt-Verfahren)' }),
+      S({ code: 'W-D-MW', name: 'Dämmung: Mineralwolle', wahl: 'mw', ds: 'MW_WDVS', art: 'volumen', d: 0.16, daemmung: true, verschnitt: 0.03, rsl: 50, bbsr: '335.614 WDVS (abZ/aBG): ≥ 50', hinweis: 'Dicke aus U-Wert-Berechnung (Startwert Excel 160 mm)' }),
+      S({ code: 'W-D-EPS', name: 'Dämmung: EPS', wahl: 'eps', ds: 'EPS15', art: 'volumen', d: 0.16, daemmung: true, verschnitt: 0.03, rsl: 50, bbsr: '335.614 WDVS (abZ/aBG): ≥ 50', hinweis: 'Dicke aus U-Wert-Berechnung (Startwert Excel 160 mm)' }),
+      S({ code: 'W-D-HF', name: 'Dämmung: Holzfaser', wahl: 'holzfaser', ds: 'HF', art: 'volumen', d: 0.18, daemmung: true, verschnitt: 0.03, rsl: 50, bbsr: '335.614 WDVS (abZ/aBG): ≥ 50', hinweis: 'Dicke aus U-Wert-Berechnung (Startwert Excel 180 mm)' }),
+      S({ code: 'W-DUEB', name: 'Dübel', wahl: 'FIX', ds: 'NYLON', art: 'direkt', menge: 0.12, verschnitt: 0, rsl: 50, bbsr: '335.614 WDVS (abZ/aBG): ≥ 50', hinweis: 'Annahme: 6 Dübel/m² · 0,02 kg/Stk; Datensatz ist Proxy (PA 6.6)' }),
+      S({ code: 'W-ARM', name: 'Armierungsmörtel (Unterputz)', wahl: 'FIX', ds: 'ARMP', art: 'masse', d: 0.004, verschnitt: 0.05, rsl: 45, bbsr: '335.314 Putz auf Wärmedämmung: 45', hinweis: 'Annahme: 4 mm Armierungsschicht' }),
+      S({ code: 'W-GEW', name: 'Armierungsgewebe', wahl: 'FIX', ds: 'GEW', art: 'flaeche', verschnitt: 0.10, rsl: 45, bbsr: '335.314 Putz auf Wärmedämmung: 45', hinweis: 'Annahme: 10 % Überlappung als Zuschlag' }),
+      S({ code: 'W-P-MIN', name: 'Oberputz: mineralischer Putz', wahl: 'mineralisch', ds: 'NORMP', art: 'masse', d: 0.003, verschnitt: 0.05, rsl: 45, bbsr: '335.314 Putz auf Wärmedämmung: 45', hinweis: 'Annahme: 3 mm Oberputz (Kornstärke)' }),
+      S({ code: 'W-P-SIL', name: 'Oberputz: Silikatputz', wahl: 'silikat', ds: 'DISP', art: 'direkt', menge: 3.0, d: 0.002, verschnitt: 0.05, rsl: 45, bbsr: '335.314 Putz auf Wärmedämmung: 45', hinweis: 'Annahme: 3,0 kg/m² (pastöser Putz, 2 mm Korn); Datensatz ist Proxy (Dispersionsputz)' }),
     ],
     vhf: [
-      S({ code: 'V-D-MW', name: 'Dämmung: Mineralwolle', wahl: 'mw', ds: 'MW_VHF', art: 'volumen', d: 0.16, daemmung: true, verschnitt: 0.03, rsl: 50, hinweis: 'Dicke aus U-Wert-Berechnung (Startwert Excel 160 mm)' }),
-      S({ code: 'V-D-EPS', name: 'Dämmung: EPS', wahl: 'eps', ds: 'EPS15', art: 'volumen', d: 0.16, daemmung: true, verschnitt: 0.03, rsl: 50, hinweis: 'Dicke aus U-Wert-Berechnung; EPS in VHF brandschutztechnisch prüfen' }),
-      S({ code: 'V-D-HF', name: 'Dämmung: Holzfaser', wahl: 'holzfaser', ds: 'HF', art: 'volumen', d: 0.18, daemmung: true, verschnitt: 0.03, rsl: 50, hinweis: 'Dicke aus U-Wert-Berechnung (Startwert Excel 180 mm)' }),
-      S({ code: 'V-UK-HOLZ', name: 'Unterkonstruktion: Holz', wahl: 'uk-holz', ds: 'KVH', art: 'direkt', menge: 0.0115, verschnitt: 0.05, rsl: 50, hinweis: 'Annahme: Grundlattung 60×80 mm + Traglattung 40×60 mm, e = 62,5 cm → 0,0115 m³/m²' }),
-      S({ code: 'V-UK-ALU', name: 'Unterkonstruktion: Aluminium', wahl: 'uk-alu', ds: 'ALUP', art: 'direkt', menge: 2.0, verschnitt: 0.05, rsl: 50, hinweis: 'Annahme: 2,0 kg/m² Wandhalter + Tragprofile (üblich 1,5–2,5 kg/m²)' }),
-      S({ code: 'V-WIND', name: 'Winddichtung (Fassadenbahn)', wahl: 'FIX', ds: 'USB', art: 'flaeche', verschnitt: 0.10, rsl: 50, hinweis: 'Annahme: 10 % Überlappung als Zuschlag' }),
-      S({ code: 'V-BEF', name: 'Befestigung (Schrauben)', wahl: 'FIX', ds: 'SCHR', art: 'direkt', menge: 0.15, verschnitt: 0, rsl: 50, hinweis: 'Annahme: 0,15 kg/m² Edelstahlschrauben' }),
-      S({ code: 'V-B-HOLZ', name: 'Bekleidung: Holz (Lärche)', wahl: 'b-holz', ds: 'LAER', art: 'volumen', d: 0.024, verschnitt: 0.10, rsl: 40, hinweis: 'Annahme: 24 mm Schalung, 10 % Verschnitt' }),
-      S({ code: 'V-B-ALU', name: 'Bekleidung: Metall (Aluminiumblech)', wahl: 'b-alu', ds: 'ALUB', art: 'masse', d: 0.002, verschnitt: 0.05, rsl: 50, hinweis: 'Annahme: 2 mm Aluminiumblech' }),
+      S({ code: 'V-D-MW', name: 'Dämmung: Mineralwolle', wahl: 'mw', ds: 'MW_VHF', art: 'volumen', d: 0.16, daemmung: true, verschnitt: 0.03, rsl: 50, bbsr: '335.612 Dämmschicht hinter Vorsatzschale hinterlüftet: ≥ 50', hinweis: 'Dicke aus U-Wert-Berechnung (Startwert Excel 160 mm)' }),
+      S({ code: 'V-D-EPS', name: 'Dämmung: EPS', wahl: 'eps', ds: 'EPS15', art: 'volumen', d: 0.16, daemmung: true, verschnitt: 0.03, rsl: 50, bbsr: '335.611 Dämmschicht (Polystyrol): ≥ 50; hinter hinterlüfteter Vorsatzschale nicht eigens gelistet', hinweis: 'Dicke aus U-Wert-Berechnung; EPS in VHF brandschutztechnisch prüfen' }),
+      S({ code: 'V-D-HF', name: 'Dämmung: Holzfaser', wahl: 'holzfaser', ds: 'HF', art: 'volumen', d: 0.18, daemmung: true, verschnitt: 0.03, rsl: 50, bbsr: '335.611 Dämmschicht (Holzfaser): ≥ 50; hinter hinterlüfteter Vorsatzschale nicht eigens gelistet', hinweis: 'Dicke aus U-Wert-Berechnung (Startwert Excel 180 mm)' }),
+      S({ code: 'V-UK-HOLZ', name: 'Unterkonstruktion: Holz', wahl: 'uk-holz', ds: 'KVH', art: 'direkt', menge: 0.0115, verschnitt: 0.05, rsl: 50, bbsr: '335.917 Vorsatzschale: Unterkonstruktion: ≥ 50', hinweis: 'Annahme: Grundlattung 60×80 mm + Traglattung 40×60 mm, e = 62,5 cm → 0,0115 m³/m²' }),
+      S({ code: 'V-UK-ALU', name: 'Unterkonstruktion: Aluminium', wahl: 'uk-alu', ds: 'ALUP', art: 'direkt', menge: 2.0, verschnitt: 0.05, rsl: 50, bbsr: '335.917 Vorsatzschale: Unterkonstruktion: ≥ 50', hinweis: 'Annahme: 2,0 kg/m² Wandhalter + Tragprofile (üblich 1,5–2,5 kg/m²)' }),
+      S({ code: 'V-WIND', name: 'Winddichtung (Fassadenbahn)', wahl: 'FIX', ds: 'USB', art: 'flaeche', verschnitt: 0.10, rsl: 50, bbsr: 'nicht gelistet; Annahme wie Unterkonstruktion (≥ 50)', hinweis: 'Annahme: 10 % Überlappung als Zuschlag' }),
+      S({ code: 'V-BEF', name: 'Befestigung (Schrauben)', wahl: 'FIX', ds: 'SCHR', art: 'direkt', menge: 0.15, verschnitt: 0, rsl: 50, bbsr: '335.917 als Teil der Unterkonstruktion: ≥ 50', hinweis: 'Annahme: 0,15 kg/m² Edelstahlschrauben' }),
+      S({ code: 'V-B-HOLZ', name: 'Bekleidung: Holz (Lärche)', wahl: 'b-holz', ds: 'LAER', art: 'volumen', d: 0.024, verschnitt: 0.10, rsl: 50, bbsr: '335.712 Holz unbehandelt nach Fachregel FR01: ≥ 50 (ohne FR01: 335.713 Nadelholz unbehandelt 30)', hinweis: 'Annahme: 24 mm Schalung, 10 % Verschnitt' }),
+      S({ code: 'V-B-ALU', name: 'Bekleidung: Metall (Aluminiumblech)', wahl: 'b-alu', ds: 'ALUB', art: 'masse', d: 0.002, verschnitt: 0.05, rsl: 50, bbsr: '335.811 Metallbekleidung Aluminium: ≥ 50', hinweis: 'Annahme: 2 mm Aluminiumblech' }),
     ],
     fenster: [
-      S({ code: 'F-R-HOLZ-B', name: 'Rahmen Holz: Blendrahmen', wahl: 'holz', ds: 'HBR', art: 'blendrahmen', verschnitt: 0, rsl: 40, hinweis: 'Rahmenlänge aus Fenstergeometrie' }),
-      S({ code: 'F-R-HOLZ-F', name: 'Rahmen Holz: Flügelrahmen', wahl: 'holz', ds: 'HFR', art: 'fluegelrahmen', verschnitt: 0, rsl: 40, hinweis: 'Rahmenlänge aus Fenstergeometrie' }),
+      S({ code: 'F-R-HOLZ-B', name: 'Rahmen Holz: Blendrahmen', wahl: 'holz', ds: 'HBR', art: 'blendrahmen', verschnitt: 0, rsl: 50, bbsr: '334.211/334.213 Fenster Holz: ≥ 50', hinweis: 'Rahmenlänge aus Fenstergeometrie' }),
+      S({ code: 'F-R-HOLZ-F', name: 'Rahmen Holz: Flügelrahmen', wahl: 'holz', ds: 'HFR', art: 'fluegelrahmen', verschnitt: 0, rsl: 50, bbsr: '334.211/334.213 Fenster Holz: ≥ 50', hinweis: 'Rahmenlänge aus Fenstergeometrie' }),
       // Holz-Alu: kein generischer ÖKOBAUDAT-Datensatz → Proxy aus Holzrahmen + Alu-Deckschale (wie Modul Sanierung: holzalu)
-      S({ code: 'F-R-HA-B', name: 'Rahmen Holz-Alu: Blendrahmen (Holz)', wahl: 'holzalu', ds: 'HBR', art: 'blendrahmen', verschnitt: 0, rsl: 50, hinweis: 'Proxy: Holz-Blendrahmen; Nutzungsdauer 50 a (Holz durch Alu-Schale geschützt, Annahme – BBSR prüfen)' }),
-      S({ code: 'F-R-HA-F', name: 'Rahmen Holz-Alu: Flügelrahmen (Holz)', wahl: 'holzalu', ds: 'HFR', art: 'fluegelrahmen', verschnitt: 0, rsl: 50, hinweis: 'Proxy: Holz-Flügelrahmen; Nutzungsdauer 50 a (Annahme – BBSR prüfen)' }),
-      S({ code: 'F-R-HA-D', name: 'Rahmen Holz-Alu: Alu-Deckschale', wahl: 'holzalu', ds: 'ALUP', art: 'deckschale', menge: 0.5, verschnitt: 0, rsl: 50, hinweis: 'Annahme: 0,5 kg Aluminium je m Rahmen (Blend- + Flügelrahmen)' }),
-      S({ code: 'F-R-PVC-B', name: 'Rahmen PVC: Blendrahmen', wahl: 'pvc', ds: 'PBR', art: 'blendrahmen', verschnitt: 0, rsl: 40, hinweis: 'Rahmenlänge aus Fenstergeometrie' }),
-      S({ code: 'F-R-PVC-F', name: 'Rahmen PVC: Flügelrahmen', wahl: 'pvc', ds: 'PFR', art: 'fluegelrahmen', verschnitt: 0, rsl: 40, hinweis: 'Rahmenlänge aus Fenstergeometrie' }),
-      S({ code: 'F-G-2', name: 'Verglasung: 2-fach', wahl: 'zweifach', ds: 'G2', art: 'glas', verschnitt: 0, rsl: 30, hinweis: 'Glasanteil = 1 − Rahmenanteil' }),
-      S({ code: 'F-G-3', name: 'Verglasung: 3-fach', wahl: 'dreifach', ds: 'G3', art: 'glas', verschnitt: 0, rsl: 30, hinweis: 'Glasanteil = 1 − Rahmenanteil' }),
-      S({ code: 'F-BES', name: 'Beschlag', wahl: 'FIX', ds: 'BES', art: 'beschlag', verschnitt: 0, rsl: 30, hinweis: '1 Drehkipp-Beschlag je Fenster' }),
+      S({ code: 'F-R-HA-B', name: 'Rahmen Holz-Alu: Blendrahmen (Holz)', wahl: 'holzalu', ds: 'HBR', art: 'blendrahmen', verschnitt: 0, rsl: 50, bbsr: '334.211 Fenster Aluminium-Holz-Komposit: ≥ 50', hinweis: 'Proxy: Holz-Blendrahmen' }),
+      S({ code: 'F-R-HA-F', name: 'Rahmen Holz-Alu: Flügelrahmen (Holz)', wahl: 'holzalu', ds: 'HFR', art: 'fluegelrahmen', verschnitt: 0, rsl: 50, bbsr: '334.211 Fenster Aluminium-Holz-Komposit: ≥ 50', hinweis: 'Proxy: Holz-Flügelrahmen' }),
+      S({ code: 'F-R-HA-D', name: 'Rahmen Holz-Alu: Alu-Deckschale', wahl: 'holzalu', ds: 'ALUP', art: 'deckschale', menge: 0.5, verschnitt: 0, rsl: 50, bbsr: '334.211 Fenster Aluminium-Holz-Komposit: ≥ 50', hinweis: 'Annahme: 0,5 kg Aluminium je m Rahmen (Blend- + Flügelrahmen)' }),
+      S({ code: 'F-R-PVC-B', name: 'Rahmen PVC: Blendrahmen', wahl: 'pvc', ds: 'PBR', art: 'blendrahmen', verschnitt: 0, rsl: 50, bbsr: '334.212 Fenster PVC-U: ≥ 50', hinweis: 'Rahmenlänge aus Fenstergeometrie' }),
+      S({ code: 'F-R-PVC-F', name: 'Rahmen PVC: Flügelrahmen', wahl: 'pvc', ds: 'PFR', art: 'fluegelrahmen', verschnitt: 0, rsl: 50, bbsr: '334.212 Fenster PVC-U: ≥ 50', hinweis: 'Rahmenlänge aus Fenstergeometrie' }),
+      S({ code: 'F-G-2', name: 'Verglasung: 2-fach', wahl: 'zweifach', ds: 'G2', art: 'glas', verschnitt: 0, rsl: 30, bbsr: '334.316 Verglasung Wärmeschutz-Isolierglas: 30', hinweis: 'Glasanteil = 1 − Rahmenanteil' }),
+      S({ code: 'F-G-3', name: 'Verglasung: 3-fach', wahl: 'dreifach', ds: 'G3', art: 'glas', verschnitt: 0, rsl: 30, bbsr: '334.316 Verglasung Wärmeschutz-Isolierglas: 30', hinweis: 'Glasanteil = 1 − Rahmenanteil' }),
+      S({ code: 'F-BES', name: 'Beschlag', wahl: 'FIX', ds: 'BES', art: 'beschlag', verschnitt: 0, rsl: 50, bbsr: '334.311 Beschläge Dreh-Kipp: ≥ 50', hinweis: '1 Drehkipp-Beschlag je Fenster' }),
     ],
   };
 
@@ -155,7 +163,7 @@
     bekleidung: {
       holz: { name: 'Holzbekleidung', lang: 'Holzbekleidung (Lärche)', quelle: 'entwurf',
         vorteile: ['Nachwachsender Rohstoff, biogener Kohlenstoff gebunden', 'Niedriges GWP'],
-        nachteile: ['Kürzere Nutzungsdauer (Austausch nach 40 a in der Rechnung)', 'Vergrauung, Pflegeaufwand', 'Brennbar'] },
+        nachteile: ['Nutzungsdauer ≥ 50 a nur bei Ausführung nach Fachregel FR01 (sonst 30 a)','Vergrauung, Pflegeaufwand', 'Brennbar'] },
       alu: { name: 'Metallbekleidung', lang: 'Metallbekleidung (Aluminiumblech)', quelle: 'entwurf',
         vorteile: ['Langlebig und wartungsarm', 'Gut recycelbar (Gutschrift Modul D hier nicht bilanziert)'],
         nachteile: ['Sehr hohes GWP in der Herstellung'] },
@@ -171,7 +179,7 @@
     },
   };
 
-  const api = { QUELLE, ZEITRAEUME, FENSTER_STANDARD, DATENSAETZE, SCHICHTEN, OPTIONEN };
+  const api = { QUELLE, RSL_QUELLE, ZEITRAEUME, FENSTER_STANDARD, DATENSAETZE, SCHICHTEN, OPTIONEN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LcaDaten = api;
 })(typeof self !== 'undefined' ? self : this);

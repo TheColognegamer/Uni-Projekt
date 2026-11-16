@@ -128,10 +128,10 @@
     const zeilen = [];
     ['wdvs', 'vhf', 'fenster'].forEach((sys) => D.SCHICHTEN[sys].forEach((s) => {
       const ds = D.DATENSAETZE[s.ds];
-      zeilen.push({ z: [sys.toUpperCase(), s.name, ds.name + (ds.proxy ? ' (Proxy)' : ''), ds.einheit, s.rsl + ' a', fmt(ds.a1a3, 2), ds.c3 == null ? 'n. d.' : fmt(ds.c3, 2), ds.c4 == null ? 'n. d.' : fmt(ds.c4, 2)] });
+      zeilen.push({ z: [sys.toUpperCase(), s.name, ds.name + (ds.proxy ? ' (Proxy)' : ''), ds.einheit, s.rsl + ' a', s.bbsr && /^\d/.test(s.bbsr) ? s.bbsr.split(' ')[0] : 'nicht gelistet', fmt(ds.a1a3, 2), ds.c3 == null ? 'n. d.' : fmt(ds.c3, 2), ds.c4 == null ? 'n. d.' : fmt(ds.c4, 2)] });
     }));
-    tabelle([{ t: 'System', w: 1 }, { t: 'Schicht', w: 2.6 }, { t: 'ÖKOBAUDAT-Datensatz', w: 3.6 }, { t: 'Einh.', w: 0.7 }, { t: 'Nutzungsdauer', w: 1.3, r: true }, { t: 'A1–A3', w: 1, r: true }, { t: 'C3', w: 0.9, r: true }, { t: 'C4', w: 0.9, r: true }], zeilen, 7.5);
-    absatz('Formel je Schicht: GWP = M · [(A1–A3) + n · (A1–A3 + C3 + C4) + (C3 + C4)], n = ABRUNDEN((T − 1) / Nutzungsdauer). Nutzungsdauern sind Annahmen in Anlehnung an die BBSR-Tabelle und bestimmen das 50-Jahres-Ergebnis. Modul D (Recyclingpotenzial) ist nicht enthalten; n. d. = nicht deklariert (zählt als 0).', { size: 8, color: GRAU });
+    tabelle([{ t: 'System', w: 1 }, { t: 'Schicht', w: 2.6 }, { t: 'ÖKOBAUDAT-Datensatz', w: 2.8 }, { t: 'Einh.', w: 0.7 }, { t: 'Nutzungsdauer', w: 1.3, r: true }, { t: 'BBSR-Code', w: 1.4 }, { t: 'A1–A3', w: 1, r: true }, { t: 'C3', w: 0.9, r: true }, { t: 'C4', w: 0.9, r: true }], zeilen, 7.5);
+    absatz(`Formel je Schicht: GWP = M · [(A1–A3) + n · (A1–A3 + C3 + C4) + (C3 + C4)], n = ABRUNDEN((T − 1) / Nutzungsdauer). Nutzungsdauern nach ${D.RSL_QUELLE.text} (${D.RSL_QUELLE.link}); Angaben "mindestens 50 Jahre" sind als 50 a gerechnet (kein Austausch in 50 Jahren), Holzbekleidung mit Ausführung nach Fachregel FR01. Sie bestimmen das 50-Jahres-Ergebnis. Modul D (Recyclingpotenzial) ist nicht enthalten; n. d. = nicht deklariert (zählt als 0).`, { size: 8, color: GRAU });
     absatz(`Quelle: ${D.QUELLE.text}, abgerufen am ${D.QUELLE.abgerufen}. Grobe Abschätzung im Rahmen eines Studienprojekts.`, { size: 8, color: GRAU });
 
     // Seitenzahlen

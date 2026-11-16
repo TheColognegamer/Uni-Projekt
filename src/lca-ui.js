@@ -372,14 +372,14 @@
         const mg = L.menge(s, { fenster: basis.geo });
         return `<tr><td>${esc(s.name)}</td><td><a href="${ds.link}" target="_blank" rel="noopener">${esc(ds.name)}</a>${ds.proxy ? ' <span class="tag">Proxy</span>' : ''}</td>
           <td>${ds.einheit}</td><td>${s.daemmung ? '<i>aus U-Wert</i>' : fmt(mg.m, 3)}</td><td>${s.d && !s.daemmung && s.art !== 'direkt' ? fmt(s.d * 1000, 0) + ' mm' : s.daemmung ? '<i>variabel</i>' : ''}</td>
-          <td>${fmt((s.verschnitt || 0) * 100, 0)} %</td><td><b>${s.rsl} a</b></td><td>${fmt(ds.a1a3, 3)}</td><td>${ds.c3 == null ? '<i>n. d.</i>' : fmt(ds.c3, 3)}</td><td>${ds.c4 == null ? '<i>n. d.</i>' : fmt(ds.c4, 3)}</td>
+          <td>${fmt((s.verschnitt || 0) * 100, 0)} %</td><td><b>${s.rsl} a</b>${s.bbsr ? `<br><span class="small" title="${esc(s.bbsr)}">${/^\d/.test(s.bbsr) ? 'BBSR ' + esc(s.bbsr.split(' ')[0]) : 'BBSR: nicht gelistet'}</span>` : ''}</td><td>${fmt(ds.a1a3, 3)}</td><td>${ds.c3 == null ? '<i>n. d.</i>' : fmt(ds.c3, 3)}</td><td>${ds.c4 == null ? '<i>n. d.</i>' : fmt(ds.c4, 3)}</td>
           <td class="small">${esc(s.hinweis)}</td></tr>`;
       }).join('');
       return `<h4>${titel} <span class="small">(je m² ${bezug})</span></h4><div class="scroll"><table class="mini annahme"><tr><td><b>Schicht</b></td><td><b>Datensatz ÖKOBAUDAT</b></td><td><b>Einheit</b></td><td><b>Menge/m²</b></td><td><b>Dicke</b></td><td><b>Verschnitt</b></td><td><b>Nutzungs&shy;dauer</b></td><td><b>A1–A3</b></td><td><b>C3</b></td><td><b>C4</b></td><td><b>Annahme / Hinweis</b></td></tr>${rows}</table></div>`;
     };
     return `<p class="small">Formel je Schicht: GWP = M · [(A1–A3) + n · (A1–A3 + C3 + C4) + (C3 + C4)] mit n = ABRUNDEN((T − 1) / Nutzungsdauer). GWP in kg CO₂-Äq. je Bezugseinheit; n. d. = Modul im Datensatz nicht deklariert (zählt als 0). Modul D ist nicht enthalten.</p>
       ${blk('WDVS', 'wdvs', 'Wand')}${blk('VHF', 'vhf', 'Wand')}${blk('Fenster', 'fenster', 'Fenster')}
-      <p class="small"><b>Nutzungsdauern prüfen:</b> Die Werte sind Annahmen in Anlehnung an die BBSR-Tabelle „Nutzungsdauern von Bauteilen“ und bestimmen das 50-Jahres-Ergebnis. Ändern in <code>src/lca-data.js</code> (Feld <code>rsl</code>), danach <code>node tests/lca.test.js</code>.</p>
+      <p class="small"><b>Nutzungsdauern:</b> nach <a href="${D.RSL_QUELLE.link}" target="_blank" rel="noopener">${esc(D.RSL_QUELLE.text)}</a> (Code je Schicht, Maus darüber zeigt den Tabelleneintrag); „≥ 50“ als 50 a gerechnet, also kein Austausch in 50 Jahren. Holzbekleidung ≥ 50 a setzt die Ausführung nach Fachregel FR01 voraus. Sie bestimmen das 50-Jahres-Ergebnis. Ändern in <code>src/lca-data.js</code> (Feld <code>rsl</code>), danach <code>node tests/lca.test.js</code>.</p>
       <p class="small">Quelle: ${esc(D.QUELLE.text)}, abgerufen am ${esc(D.QUELLE.abgerufen)}. Generische Datensätze (Sphera) sind bis 2026 gültig – für das Paper ggf. auf den aktuellen Datenbestand aktualisieren.</p>`;
   }
 

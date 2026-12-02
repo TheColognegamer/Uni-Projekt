@@ -116,3 +116,8 @@ Es müssen **nicht alle** Prompts erfasst werden – nur repräsentative und fü
 - **KI-Ergebnis:** Button „PDF herunterladen“ in der Zusammenfassung. Eigener, abhängigkeitsfreier PDF-Erzeuger (`src/pdf.js`: Helvetica/WinAnsi, Text, Linien, Flächen, Zeilenumbruch) und Berichtsaufbau (`src/pdf-bericht.js`): Kennzahlen, Gebäude/Bestand, Anforderungen, alle 6 Dämmvarianten mit Brandschutz-Status, Fenster, Hinweise, Grundlagen/Annahmen, Fußzeile mit Seitenzahlen. Auf claude.ai über die Download-Funktion der Plattform, sonst normaler Browser-Download.
 - **Entscheidung der KI:** keine externe Bibliothek (z. B. jsPDF), damit das Tool weiter ohne Build und offline läuft. Folge: Sonderzeichen außerhalb WinAnsi werden ersetzt (≤ → <=, λ → Lambda, CO₂ → CO2).
 - **Prüfung:** Unit-Test (Zeichensatz, xref-Offsets, Inhalte), `qpdf --check`, Browser-Download-Test, Sichtprüfung mit PDFium (Chrome/Edge-Engine). Auffälligkeit: Die Vorschau mit Poppler zeigte „²“ nicht an (Ersatzschrift); in PDFium korrekt.
+
+### P-12 · Validierung U-Werte per Handrechnung · 02.12.2026 · Moritz
+- **Prompt:** „Validiere meinen Teil mit den U-Werten per Handrechnung … mit Quellenangaben, die Rechnung gerne in Excel.“ (Online-U-Wert-Rechner auf Wunsch weggelassen.)
+- **KI-Ergebnis:** `docs/validierung/Validierung_U-Werte.xlsx` mit Excel-Formeln: 7 Wandfälle (WDVS/VHF, alle Dämmstoffe, Holz-/Alu-UK, Baujahre 1910–1990), 4 Fensterfälle, Plausibilität des Pauschal-U-Werts über einen Schichtaufbau nach DIN 4108-4, Nachrechnung veröffentlichter Rechenbeispiele (ROCKWOOL Außenwand, sanier.de Fenster).
+- **Ergebnis:** 16 von 16 Prüfungen stimmen. Rechenkern exakt (Abweichung 0). Pauschalwert 1,5 vs. Schichtaufbau 1,51. Vereinfachter Glasumfang im Tool: +0,003 W/(m²K) beim sanier.de-Fenster.

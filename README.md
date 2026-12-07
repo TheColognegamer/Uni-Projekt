@@ -1,14 +1,27 @@
 # Lebenszyklusvergleich von Fassadensystemen – Prototyp (Gruppe 2)
 
-Web-App (reines HTML/JS, kein Build, keine Abhängigkeiten) für das **Fassadenaufmaß per Foto**.
-Aktueller Stand: assistiertes Aufmaß (Foto → Maßstab/Entzerrung → Fassade/Fenster markieren → m²).
-LCA-/LCC-Vergleich folgt in späteren Iterationen.
+Web-App (reines HTML/JS, kein Build) für das **Fassadenaufmaß per Foto** mit anschließender Sanierungs- und CO₂-Bewertung.
+**Zwei Ansichten.** Standard ist der **einfache Ablauf für Kunden**: Foto aufnehmen, drei Angaben (Baujahr, Stockwerke, Wandart; optional die Breite der Hauswand), dann drei Empfehlungen (beste Qualität, bestes Preis-Leistungs-Verhältnis, am umweltfreundlichsten) mit Preis und CO₂. Oben rechts schaltet **„Expertenansicht“** auf die Reiter um (auch per Adresse: `http://localhost:8000/?experte=1`). Die Wahl wird im Browser gemerkt.
+
+Die Expertenansicht enthält alle Module, vier Reiter:
+
+| Reiter | Inhalt | Code |
+|---|---|---|
+| **Aufmaß** | Foto → Maßstab/Entzerrung → Fassade, Fenster, Türen → m² (mit KI-Vorschlag) | `src/app.js`, `src/geometry.js`, `server.mjs` |
+| **Sanierung** | Bestandswand (U-Wert), Dämmdicke nach GModG, Fenster, Brandschutz, Zusammenfassung/PDF | `src/bauphysik.js`, `src/sanierung-ui.js`, `src/pdf*.js` |
+| **LCA** | GWP-Vergleich WDVS/VHF/Fenster für 30 und 50 Jahre (ÖKOBAUDAT) | `src/lca*.js` |
+| **Empfehlung** | Kosten (Excel), Qualität, Treibhausgase; drei Empfehlungen: Premium, Preis-Leistung, Umweltfreundlichste | `src/kosten*.js` |
+
+Datenfluss: Aufmaß ─`flaechen`→ Sanierung ─`sanierung`→ LCA und Kosten/Empfehlung. Schnittstellen: `docs/schnittstelle-aufmass.md`, `docs/schnittstelle-sanierung.md`, `docs/schnittstelle-kosten.md`. Gemeinsames Aussehen: `src/design.css` (`docs/design-system.md`).
+Hinweis: Die Module Sanierung und LCA wurden aus den Branches `claude/arbeitsbereich` und `LCA-Berechnung` **kopiert** (nur gelesen, dort wurde nichts verändert). Weiterentwicklung dort muss hier nachgezogen werden.
+
+**Für das Team:** Schritt-für-Schritt-Anleitung zum Ausprobieren in `docs/anleitung-team.md`.
 
 ## Starten
 ```bash
-python3 -m http.server 8000   # dann http://localhost:8000 öffnen
-```
-Oder `index.html` direkt im Browser öffnen. „Demo-Fassade“ lädt ein synthetisches Testbild mit bekannter Wahrheit.
+npm install && npm start      # http://localhost:8000 (mit KI-Erkennung, siehe unten)
+python3 -m http.server 8000   # alternativ ohne KI-Erkennung, nur statische Seiten
+``` „Demo-Fassade“ lädt ein synthetisches Testbild mit bekannter Wahrheit.
 
 ## Bedienung
 1. Foto laden. 2. **Maßstab:** 4 Ecken eines Referenzrechtecks bekannter Größe (links oben, im Uhrzeigersinn) klicken und Maße eingeben – möglichst große Referenz (ganze Wand). 3. **Fassade** und 4. **Fenster/Öffnungen** als Polygone markieren (Schließen: ersten Punkt anklicken, Enter oder Button). Punkte sind verschiebbar.
@@ -18,9 +31,10 @@ Rechts erscheinen Brutto-/Netto-Fläche und Fensteranteil; unter „Evaluation�
 Der Button „Automatisch erkennen (KI)“ schickt das Foto an einen kleinen Server (`server.mjs`), der ein Vision-Modell der Claude API aufruft und Umrisse für Wand, Fenster und Türen zurückgibt. Der Schlüssel bleibt serverseitig.
 ```bash
 npm install
-export ANTHROPIC_API_KEY="sk-ant-..."   # nie ins Repo committen
+cp .env.example .env                    # dann in .env den Key eintragen (wird nie committet)
 npm start                               # http://localhost:8000
-npm run start:mock                      # nur Oberfläche testen, feste Beispielwerte, KEINE echte Erkennung
+npm start                               # ohne Schlüssel: Demo-Modus (Beispielhaus), mit Schlüssel in .env: echte Erkennung
+npm run start:mock                      # Entwicklung/Tests: feste Beispielwerte für ein bestimmtes Foto, KEINE echte Erkennung
 ```
 Der Maßstab bleibt Handarbeit (Schritt 1). Der Export enthält den ursprünglichen KI-Vorschlag (`ki_vorschlag`) neben der korrigierten Fassung, um die Korrekturen auswerten zu können.
 ### Am Handy nutzen
@@ -56,13 +70,19 @@ Diagramm aller Varianten, Gesamtfassade per Dropdown, Vergleich zweier Konfigura
 node tests/bauphysik.test.js  # U-Werte und Dämmdicken gegen Handrechnung
 node tests/pdf.test.js        # PDF-Bericht (Aufbau, Zeichensatz, Querverweise)
 node tests/lca.test.js        # LCA-Rechnung gegen die Excel (22 Varianten) + Holz-Alu-Fenster gegen Handrechnung, 30/50 Jahre
+node tests/kunde.mjs <foto.png> [bildordner]   # einfacher Kundenablauf, Fehlerfall, Umschalter (Attrappe)
+node tests/kosten.test.js     # Kosten und Empfehlung gegen die Excel (Blatt LCC) und Invarianten
+node tests/szenarien.test.js  # fünf erfundene Gebäude: Handrechnung, Invarianten, Größenordnungen (Kette U-Wert → LCA)
+node tests/szenarien-ui.mjs   # dieselben Szenarien durch die Oberfläche, Abgleich mit dem Rechenkern
 node tests/geometry.test.js   # Geometrie-Kern
-node tests/e2e.mjs            # Browser-Smoke-Test (benötigt Playwright)
+node tests/e2e.mjs            # Browser-Smoke-Test der Expertenansicht (benötigt Playwright)
+node tests/integration.mjs <foto.png> [bildordner]   # Gesamtweg Aufmaß → Sanierung → LCA im Browser (Attrappe)
+node tests/compare_ground_truth.mjs <messung.json> --fassade nord   # Abweichung gegen Planmaße
 node tests/auto-mock.mjs <foto.png>   # KI-Vorschlags-Strecke mit Attrappe
 ```
 
 ## Dokumentation
-`docs/prompt-log.md` – Vibecoding-Log (Pflicht laut Aufgabenstellung).
+`docs/prompt-log.md` – Vibecoding-Log (Pflicht laut Aufgabenstellung), `docs/schnittstelle-aufmass.md`, `docs/schnittstelle-sanierung.md`, `docs/design-system.md`, `docs/testdaten/README.md` (Validierung gegen Planmaße).
 
 ## Hosting auf Render (ohne eigenen Rechner)
 Ungetestet; Stand der Dienste bitte selbst prüfen (Preise, Free-Stufe).

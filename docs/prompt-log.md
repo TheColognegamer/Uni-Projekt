@@ -69,6 +69,61 @@ Es müssen **nicht alle** Prompts erfasst werden – nur repräsentative und fü
 - **Prüfung:** Test im emulierten Handy-Format (390 px, Touch) mit der Attrappe, Zugangscode (401/401/200) geprüft. **Nicht getestet:** echte Handykamera, echter Modellaufruf, Hosting.
 - **Dateien:** `index.html`, `src/app.js`, `server.mjs`, `tests/auto-mock.mjs`.
 
+### P-05 · Fehler beim ersten echten Lauf: zod-Version · 16.11.2026 · Nicolai
+- **Symptom (vom Nutzer gemeldet):** Beim Klick auf „Automatisch erkennen (KI)“ erschien „Cannot read properties of undefined (reading 'def')“.
+- **Ursache:** Der Helfer `zodOutputFormat` des Anthropic-SDK erwartet Zod-4-Schemas. `import { z } from 'zod'` liefert bei zod 3.25 die alte Version, der Fehler trat im Server auf, noch vor dem Modellaufruf. Reproduziert mit einem Minimalbeispiel.
+- **Warum die Tests es übersahen:** Die Attrappe (`MOCK=1`) umgeht den Modellpfad komplett. Das war im Log (P-03) als „nicht getestet“ vermerkt.
+- **Korrektur:** Import auf `zod/v4`; das Schema wird jetzt beim Serverstart gebaut, damit solche Fehler sofort auftreten.
+- **Prüfung:** Schema-Erzeugung nach der Korrektur ohne Fehler; bestehende Tests grün. Der Modellaufruf selbst ist weiterhin **nicht** von der KI getestet, der Nutzer prüft ihn mit eigenem Schlüssel.
+- **Lehre für die Reflexion:** Tests mit Attrappen decken die Integrationsstelle zum externen Dienst nicht ab; echte Läufe finden solche Fehler.
+
+### P-06 · Erster echter Fassadenlauf (Giebelhaus) · 16.11.2026 · Nicolai
+- **Beobachtung (Screenshot des Nutzers):** Bei einem echten Foto (Giebelseite, unten Klinker, oben Holzverkleidung, Zaun und Bepflanzung vor der Wand) lieferte das Modell einen fünfeckigen Fassadenumriss (inkl. Giebel), fünf Fenster, ließ die Garage rechts weg und vermerkte, dass die Unterkante durch Zaun/Pfeiler/Bepflanzung verdeckt und geschätzt ist. Es erkannte keine Tür (auf dieser Seite keine vorhanden).
+- **Auffälligkeit der App:** Der Auto-Maßstab wurde nur direkt bei der Erkennung angewendet. Ohne Tür blieb das Ergebnis leer, und die Eingabe einer gemessenen Fassadenbreite wirkte erst bei einem neuen, kostenpflichtigen Erkennungsaufruf.
+- **Korrektur:** Der Maßstab lässt sich jetzt nachträglich ändern (Modus oder Länge), ohne neuen Aufruf. Die Fassadenbreite wird als waagerechte Ausdehnung des Umrisses bestimmt, damit sie auch bei Giebelfassaden stimmt (vorher: oberste zwei Punkte, bei Giebel falsch).
+- **Prüfung:** Test mit Attrappe (Wechsel auf „Fassadenbreite“ 10 m ergibt 53,9 m² für 798 × 430 px); bestehende Tests grün. Nicht geprüft: Genauigkeit am echten Foto, da keine gemessene Referenz vorliegt.
+- **Noch offen:** Prompt-Konvention (Maueröffnung statt Rahmenkante) und Vergleich mit gemessenen Referenzen.
+
+### P-07 · Maßstab ohne Messen: KI schätzt aus Referenzobjekten · 16.11.2026 · Nicolai
+- **Ziel / Prompt (sinngemäß):** „Ich hätte es möglichst gerne ohne Messen, dass es direkt am Bild erkannt wird.“
+- **Fachliche Einordnung:** Ein einzelnes Foto enthält keinen absoluten Maßstab. Er lässt sich nur aus Objekten mit bekannter, eng streuender Größe schätzen (Türhöhe, Garagentor, Mauerwerksschichten, Stufen). Das Ergebnis ist deshalb eine **Schätzung mit Spanne**, kein Messwert.
+- **KI-Ergebnis:** Das Erkennungsschema liefert zusätzlich `scale_refs` (Strecke in Pixeln, Länge als min/typ/max, Konfidenz). Die App bildet den Median der Einzelmaßstäbe, schließt unsichere Referenzen aus, warnt bei widersprüchlichen Referenzen (> 25 %), zeigt die verwendeten Referenzen und eine Spanne der Nettofläche (Maßstab geht quadratisch ein). Rückfall: angenommene Türhöhe, dann gemessene Fassadenbreite.
+- **Annahmen im Prompt (zu prüfen):** Türhöhe 2,0–2,15 m, Garagentorhöhe 2,0–2,25 m, 3 NF- bzw. 4 DF-Schichten ≈ 25 cm, Stufenhöhe 0,15–0,19 m. Diese Werte stammen aus dem Modellwissen der KI und sind **nicht** gegen Normen oder Herstellerangaben geprüft; vor Verwendung im Paper mit Quellen belegen.
+- **Prüfung:** Test mit Attrappe (Schätzung, Spanne, Referenzliste, Wechsel zu Breite/Tür) grün. **Nicht geprüft:** wie gut die echte KI Referenzstrecken setzt und wie nah die Schätzung an gemessenen Maßen liegt.
+- **Hypothese für das Paper:** Der Fehler der Maßstabsschätzung (nicht der Flächenerkennung) dominiert die Gesamtunsicherheit; mit gemessener Referenz vergleichen.
+
+### P-08 · Validierung gegen Bestandspläne (Testgebäude A) · 22.11.2026 · Nicolai
+- **Ziel / Prompt (sinngemäß):** Fotos eines echten Hauses und vier Ansichtspläne (Nord, Süd, Ost, West) bereitgestellt; „check die Abweichung zwischen Bild und Bauplänen, damit man die Fehlertoleranz bestimmen kann“.
+- **Was die KI getan hat:** Plangeometrie aus den PDF-Vektordaten ausgelesen (Fensterrechtecke, Text war in Linien gewandelt), Zahlen mit den gerenderten Plänen abgeglichen, Foto-Seiten den Ansichten zugeordnet, Referenzdatei und Auswertungsskript erstellt.
+- **Was die KI nicht getan hat:** Die Fotos wurden **nicht** von der App/dem Modell ausgewertet (kein API-Zugriff in der KI-Umgebung). Eine Abweichung Foto ↔ Plan wurde daher **nicht** berechnet.
+- **Fehler/Korrekturen:** (1) Die Vektor-Rechtecke ergaben zu wenige Fenster (Nord 22 statt 24 große, 7 statt 9 Streifenfenster); Zählung deshalb am gerenderten Plan geprüft. (2) In der Referenztabelle fehlte bei Süd die Haustür in der Öffnungssumme (Konsistenz mit dem Skript), korrigiert.
+- **Annahmen mit Unsicherheit:** Traufhöhe +8,27 m über EG (Plan-Kote; im Plan wirkt die Wandoberkante teils bei etwa +7,9 bis +8,0 m), Geländehöhen aus Kotenangaben; Bruttoflächen deshalb ±2–3 %.
+- **Auffälligkeit der Fotos:** durchgehend schräg und weitwinklig (keine frontale Aufnahme); die Referenzstrecke der App setzt frontal voraus.
+- **Dateien:** `docs/testdaten/…`, `tests/compare_ground_truth.mjs`, `tests/fixtures/…`.
+
+### P-09 · Nordseite rechts vom Fallrohr gegen Plan · 22.11.2026 · Nicolai
+- **Prompt (sinngemäß):** Foto der Gartenseite nehmen, nur den Teil ab dem Fallrohr nach rechts (9 Fenster), mit den Plänen vergleichen.
+- **Vorgehen der KI:** Fensterlagen aus der Plan-Geometrie, Ecken im Foto von Hand abgelesen, Perspektivkorrektur über die Lagen der vier äußeren OG-Fenster, Vergleich der Fenstermaße. Skript: `docs/testdaten/testgebaeude-a/nord_rechts_perspektive.py`.
+- **Ergebnis (orientierend):** Mit Perspektivkorrektur liegt der OG-Mittelwert bei 1,88 m² (Plan 1,88 m²), einzelne Fenster −5 % bis +6 %, Ablesefehler ±3 %. Ohne Korrektur (Frontalannahme) unterscheiden sich die Pixelflächen gleicher Fenster um den Faktor 1,68 (±17 %); ein Maßstab aus einem Fenster ergibt −41 % bis +49 % bei den anderen.
+- **Grenzen:** Das prüft die Geometrie, **nicht** die KI-Erkennung der App. Eckpunkte von der KI nach Augenmaß gesetzt (±2 px), Linsenverzeichnung nicht korrigiert, Plan-Raster als Maßstab (die App hätte ihn nicht), ein Foto, neun Fenster. Breite (−3 bis −7 %) und Höhe (+2 bis +8 %) weichen entgegengesetzt ab (Außenkante der Fensterfaschen bzw. Fensterbank), die Fläche gleicht das aus.
+
+### P-10 · Schnittstelle zur Sanierung (`flaechen`) · 22.11.2026 · Nicolai
+- **Prompt (sinngemäß):** Die Arbeit ist aufgeteilt: Aufmaß übergibt Flächen/Maße an das Modul mit den U-Werten, danach LCA, danach Kosten.
+- **KI-Ergebnis:** Schnittstellendoku des Sanierungsmoduls gelesen (`docs/schnittstelle-sanierung.md` auf `claude/arbeitsbereich`), das Ereignis `flaechen` in `updateResults()` ergänzt (Felder wie dort), Türen als eigene Art eingeführt, Zusatzfelder (Türen, brutto, Maßstabsart, Spanne), Doku `docs/schnittstelle-aufmass.md`, Test des Ereignisses in `tests/auto-mock.mjs`.
+- **Auffälligkeit:** In der älteren Kopie von `app.js` im anderen Branch wurden Türen (von der KI als „window“ gesetzt) mit in `fenster` übergeben; sie würden dort als Fenster bewertet. Abweichung ist in der Doku vermerkt und muss mit dem Sanierungsmodul abgestimmt werden.
+- **Nicht geprüft:** Zusammenspiel mit dem echten Sanierungsmodul (anderer Branch, nicht ausgeführt).
+
+### P-11 · Einheitliches Design im Apple-Stil · 22.11.2026 · Nicolai
+- **Prompt (sinngemäß):** Die App soll ein einheitliches Corporate-Design im Apple-Stil bekommen, sehr hochwertig und nutzerfreundlich.
+- **KI-Ergebnis:** Gemeinsames Designsystem `src/design.css` (Tokens, Bausteine, Hell/Dunkel), neue Oberfläche mit Fortschrittsanzeige, großem Ergebnis, Maßstabsauswahl als Liste, Leer- und Ladezustand, Badge zur Maßstabsqualität, mobiler Ansicht; Doku `docs/design-system.md`. Alle Element-IDs bleiben erhalten, Tests laufen weiter.
+- **Auffälligkeiten (per Screenshot gefunden und behoben):** Handy-Kopfzeile mit falsch platzierter Schaltfläche, abgeschnittener Leerzustand, unsichtbare Schaltflächen auf hellem Grund, doppelte Hinweise.
+- **Nicht geprüft:** echte Geräte (nur Headless-Chromium bei 390 und 1360 px, hell und dunkel), Bedienbarkeit durch Testpersonen.
+
+---
+
+## Einträge aus den Sanierungs- und LCA-Sitzungen
+Übernommen aus den Branches `claude/arbeitsbereich` und `LCA-Berechnung`. Eigene Nummerierung (P-xx), die von der Nummerierung oben unabhängig ist.
+
 ### P-05 · Dämmdicken nach GModG und Fenstertausch · 13.11.2026 · Moritz
 - **Ziel:** Aus Wandstärke und Baumaterial der Bestandswand (Köln, 1950–1970) die nötige Dämmdicke für WDVS und hinterlüftete Vorhangfassade berechnen, sodass die U-Werte nach GModG/GEG eingehalten werden; dazu Fenstertausch.
 - **Prompt (Kurzfassung):** Tool soll anhand einer Wandstärke und eines Baumaterials die Dicke der Dämmmaterialien berechnen, U-Werte nach GEG bzw. GModG berücksichtigen, Fenstertausch ebenfalls; je System 3 Dämmstoffe.
@@ -133,9 +188,46 @@ Es müssen **nicht alle** Prompts erfasst werden – nur repräsentative und fü
 - **Prüfung:** Unit-Test: 22 Varianten je m² (18 Fassaden, Holz- und PVC-Fenster) stimmen mit der Excel überein (Startdicken 160/180 mm); die 2 Holz-Alu-Fenster (nicht in der Excel) werden gegen eine Handrechnung geprüft; bei der Gesamtfassade wird die opake Wand gegen die Excel geprüft (7.320 kg bei 30 a), der Fensteranteil jetzt mit Holz-Alu statt Alu; Test, dass die Dicken aus `bauphysik.js` genau U = 0,24 ergeben. Browser-Test: Reiterwechsel, Dropdowns, A/B-Konfiguration, Gebäudeklasse 1–3 vs. 4–5, Handy-Breite ohne horizontales Scrollen, PDF wird erzeugt (4 Seiten).
 - **Unsicher / vom Team zu prüfen:** Vor-/Nachteile für Putz, Unterkonstruktion, Bekleidung und Fenster sind Textvorschläge der KI (in der App mit * markiert). Fensterrahmen wie im Modul Sanierung (Holz, Holz-Alu, PVC) statt Aluminium aus der Excel; Holz-Alu hat keinen generischen ÖKOBAUDAT-Datensatz und ist als Holzrahmen + Alu-Deckschale (0,5 kg/m, Nutzungsdauer 50 a) angenähert. Wandskizze ist schematisch (Klebemörtel, Luftschicht, Bekleidungsdicken als Annahme).
 
-### P-14 · Nutzungsdauern nach BBSR-Tabelle · 16.11.2026 · Iris
+### P-13a · Nutzungsdauern nach BBSR-Tabelle · 16.11.2026 · Iris
 - **Ziel:** Die Nutzungsdauern aus der Excel (von der KI „in Anlehnung an BBSR“ aus dem Gedächtnis gesetzt) gegen die amtliche Tabelle prüfen und ersetzen.
 - **Prompt (Kurzfassung):** „Schau bitte in der BBSR-Tabelle nach und schicke mir den Link.“ – danach: „Ja, Lärche ≥ 50 a.“
 - **KI-Ergebnis:** Abgleich mit „BNB Nutzungsdauern von Bauteilen“, Stand 13.03.2026 (nachhaltigesbauen.de), Code je Schicht in `src/lca-data.js` (Feld `bbsr`), Anzeige in Annahmen-Tabelle und PDF. Geändert: WDVS 40 → ≥ 50 (335.614), Putz auf Dämmung 40 → 45 (335.314), Holzbekleidung 40 → ≥ 50 (335.712, Fachregel FR01), Fensterrahmen Holz/PVC 40 → ≥ 50 (334.211–213), Beschlag 30 → ≥ 50 (334.311); Verglasung 30 bestätigt.
 - **Auffälligkeiten:** Die Excel-Werte waren deutlich zu kurz; der 50-Jahres-Vergleich verschiebt sich stark (WDVS MW ca. 59 → 35 kg CO₂-Äq./m², PVC-Fenster 208 → 132). Winddichtung der VHF ist in der Tabelle nicht gelistet (Annahme ≥ 50). EPS/Holzfaser hinter hinterlüfteter Vorsatzschale nur über Kerndämmung (335.611) abgedeckt. Lärche ≥ 50 a gilt nur bei Ausführung nach FR01 (sonst 30 a) – Entscheidung Iris.
 - **Prüfung:** Test gleicht den Rechenweg weiter mit den Excel-Nutzungsdauern gegen die Excel ab und prüft die BBSR-Werte und ihre Wirkung per Handrechnung (30 a unverändert, 50 a = 30 a + einmal ersetzte Schichten).
+- **Nachtrag 07.12.2026 (Merge mit `claude/relaxed-heisenberg-93x7ty`):** Die Befunde in P-13 (2) und P-14 von Nicolai („WDVS nach 30 a vollständig erneuert“) beruhten auf den alten Excel-Nutzungsdauern und gelten mit diesen Werten nicht mehr. `npm test` und `tests/szenarien.test.js` (596 Prüfungen) laufen nach dem Merge ohne Abweichung.
+### P-12 · Sanierung und LCA in diesen Branch übernommen · 22.11.2026 · Nicolai
+- **Prompt (sinngemäß):** Die Ergebnisse der U-Wert-Berechnung und der LCA sollen auch im eigenen Branch liegen, alles in einer App, aber in den anderen Branches nichts ändern.
+- **Vorgehen der KI:** Branches nur gelesen (`git fetch`), `LCA-Berechnung` (enthält `arbeitsbereich`) per Merge ohne Commit in diesen Branch geholt, Konflikte einzeln gelöst: `app.js` (eigenes Ereignis `flaechen` behalten, Export der Sanierung übernommen), `index.html` und `style.css` (neue Oberfläche mit drei Reitern, Module im Designsystem), Prompt-Log (beide Teile behalten, Herkunft gekennzeichnet), README.
+- **Fehler der KI bei der Arbeit:** Ein Befehl (`git checkout --theirs`) hat versehentlich die eigene `style.css` durch die fremde ersetzt; aus dem letzten Commit wiederhergestellt, danach alles neu angewendet.
+- **Prüfung:** Unit-Tests beider Seiten (Bauphysik, PDF, LCA gegen Excel), Browser-Tests, neuer Gesamttest `tests/integration.mjs` (Foto → Aufmaß 43,49 m² → Sanierung übernimmt die Wand und zählt die Tür nicht als Fenster → LCA zeigt Diagramme, keine Konsolenfehler).
+- **Nicht geprüft:** fachliche Richtigkeit der U-Wert- und LCA-Rechnung (liegt bei den jeweiligen Autoren; deren Tests laufen). Die anderen Branches wurden nicht verändert.
+
+### P-13 · Fünf Testgebäude durch die ganze Kette · 22.11.2026 · Nicolai
+- **Prompt (sinngemäß):** Mit fünf erfundenen Maßen Testdurchläufe machen und prüfen, ob U-Werte und LCA stimmen und Sinn ergeben.
+- **Vorgehen der KI:** Fünf Szenarien (Gründerzeit 1905, Zeilenbau 1956 mit den Maßen des Testgebäudes, EFH 1974, MFH 1991 zweischalig, Neubau 2006). `tests/szenarien.test.js`: je Gebäude U-Wert, Dämmdicke je System gegen eine **unabhängig hingeschriebene Handrechnung**, Aufrunden, Brandschutz, Fenster-Uw, LCA je m² und gesamt, Invarianten (Summen, Linearität in der Fläche, 50 a ≥ 30 a, Alu schlechter als Holz). `tests/szenarien-ui.mjs`: dieselben Fälle über Oberfläche und Ereignis, Abgleich mit dem Kern.
+- **Ergebnis:** 596 Prüfungen im Kern und 161 Abgleiche in der Oberfläche ohne Abweichung. Ein Aufruffehler im eigenen Skript (Gebäudeklasse als Objekt statt Schlüssel) wurde sofort bemerkt und behoben.
+- **Befunde, die Menschen prüfen sollten:** (1) Der Brandschutz betrachtet nur Dämmstoff und System, nicht die Bekleidung; Holz-UK/Holzbekleidung gilt in GK 4–5 als zulässig. (2) Das WDVS wird im 50-Jahre-Vergleich vollständig erneuert (Nutzungsdauer 30 a), dadurch genau doppeltes GWP gegenüber 30 Jahren; VHF mit Alu bleibt gleich. Ergebnis hängt stark an dieser Annahme. (3) Das reale Testgebäude hat OKFF des Dachgeschosses bei +8,27 m und wäre damit GK 4–5, nicht GK 1–3 wie im Szenario S2. (4) Kleine Fenster (1,0 × 0,8 m) erfüllen Uw ≤ 1,3 nur mit 3-fach-Verglasung, das Modul zeigt das korrekt.
+- **Grenze:** „Sinnvoll“ heißt hier Plausibilität (Handrechnung, Größenordnungen). Ob die Eingangsdaten (Tabellenwerte, ÖKOBAUDAT-Zuordnung) fachlich stimmen, wurde nicht geprüft.
+
+### P-14 · Kosten und Empfehlung · 22.11.2026 · Nicolai
+- **Prompt (sinngemäß):** Die Kosten (Excel) müssen rein; am Ende soll der Kunde die teuerste und beste Lösung, die Preis-Leistungs-Variante und die umweltfreundlichste angezeigt bekommen.
+- **KI-Ergebnis:** Excel ausgewertet (LCC, WDVS, VHF; „Tabelle1“ ist ein leeres Raster), Kostenkern `src/kosten.js` mit Daten und Fundstellen in `src/kosten-data.js`, Reiter „Empfehlung“ mit drei Karten, Diagramm Kosten gegen CO₂, Vergleichstabelle, Annahmen mit änderbaren Gewichten. Test gegen Blatt LCC (1.000 m², alle sechs Varianten exakt).
+- **Entscheidungen der KI (Annahmen, vom Team zu bestätigen):** „Beste“ = höchste Qualitätsnote aus sieben gewichteten Kriterien (Noten aus dem Projektkonzept geschätzt); Premium ist nicht zwingend die teuerste Variante. „Preis-Leistung“ = Qualität je Euro LCC. Folgekosten aus Blatt LCC ohne bekannten Zeitraum. Fenster ohne Preise ausgenommen. VHF nur mit Holz-UK und Holzbekleidung bewertet.
+- **Auffälligkeit:** In allen fünf Testgebäuden ist die Premium-Variante zugleich die umweltfreundlichste (vorgehängte Fassade mit Mineralwolle). Ursache sind die Annahmen (WDVS-Erneuerung nach 30 Jahren). Die Oberfläche zeigt deshalb bei Doppelsiegern die nächstbeste Alternative.
+- **Fehler der KI bei der Arbeit:** Eigene Testerwartung zur 60-%-Untergrenze war falsch (greift erst unter 1 cm), korrigiert. Zwei Darstellungsfehler (Seite auf dem Handy zu breit, überlappende Diagrammbeschriftung) per Screenshot gefunden und behoben.
+
+### P-15 · Einfacher Kundenablauf statt vieler Reiter · 22.11.2026 · Nicolai
+- **Prompt (sinngemäß):** Es ist viel zu viel Information für den Kunden; er will ein Bild hochladen und auf Basis seiner Angaben wissen, was das Beste ist.
+- **Entscheidung der KI:** Die vier Reiter bleiben als **Expertenansicht** (für Team und Paper), für Kunden gibt es einen geführten Ablauf in drei Schritten: Foto → ein paar Angaben → Empfehlung. Die Module werden darunter über ihre vorhandenen Eingabefelder und Ereignisse gesteuert, nichts davon wurde dupliziert (`src/kunde.js`, `src/kunde.css`).
+- **Angaben des Kunden:** Baujahr, Stockwerke, Wandart in drei einfachen Worten (Mauerwerk, zweischalig, Holz/Fachwerk), optional die gemessene Hauswandbreite. Die Übersetzung in Wandkonstruktion und Wandstärke ist eine Annahme der KI (vor 1950 Vollstein, sonst Lochstein 36,5 cm; zweischalig ab 1984 mit Dämmung; Holz/Fachwerk 24 cm).
+- **Ergebnis:** drei Karten mit Preis heute, Kosten mit Wartung, CO₂ und einem Satz Begründung; Genauigkeit ±15 % (KI-Schätzung) bzw. ±5 % (Breite angegeben). Sichtbarer Text im Ergebnis: etwa 160 Wörter (vorher mehrere hundert Zahlen und Tabellen).
+- **Fehler der KI bei der Arbeit (per Test gefunden und behoben):** (1) Das Dateifeld wird in `app.js` sofort geleert, der neue Schritt sah keine Datei und blieb am Start hängen; Listener in die Aufnahmephase verlegt. (2) Bei Doppelsiegern zeigte die App zwei identische Karten und die Alternative war als „weniger CO₂“ bezeichnet, obwohl sie mehr CO₂ hatte; jetzt eine Karte mit zwei Titeln und die Alternative ehrlich als „Alternative mit wenig CO₂“. (3) Der einfache Testserver in `e2e.mjs` konnte keine Abfragezeichenfolge; Testfehler korrigiert.
+- **Nicht geprüft:** echte Kunden, echte Handys, die echte KI-Erkennung. Die Texte (Beschreibungen der Systeme, Fragen) sind ungeprüfte Vorschläge.
+
+### P-16 · Demo-Modus ohne API-Schlüssel · 22.11.2026 · Nicolai
+- **Prompt (sinngemäß):** Einen Demo-Modus einbauen für alle, die keinen API-Schlüssel haben.
+- **Entscheidung der KI:** Der bisherige Testmodus (`--mock`) liefert feste Werte für **ein bestimmtes Foto**; für andere Bilder wäre das falsch. Der Demo-Modus nutzt deshalb ein **eingebautes Beispielhaus aus Code** (Bild und exakte Umrisse stammen aus demselben Generator, 10 × 6 m Wand, Referenzrechteck als Maßstab), das keine Bildrechte berührt und ohne Server funktioniert. Die App erkennt den Modus selbst (`GET /api/status`, Fehler/404 gelten als „kein KI“).
+- **Verhalten:** Ohne Schlüssel steht „Demo-Modus“, das Beispielhaus ist die Hauptaktion; eigene Fotos führen zu einer verständlichen Meldung mit Knopf zum Beispielhaus; im Ergebnis steht „Beispielrechnung … kein echtes Foto“. Mit Schlüssel bleibt alles wie bisher, das Beispielhaus ist dort ein kleiner Link.
+- **Fehler der KI bei der Arbeit (per Screenshot gefunden):** Der Demo-Hinweis erbte die große Schrift der Einleitung und wurde zur Riesenpille; Reihenfolge der Knöpfe im Demo-Modus angepasst.
+- **Prüfung:** `tests/kunde.mjs` jetzt mit drei Umgebungen (Attrappe, Server ohne Schlüssel, reiner Datei-Server ohne API): Demo-Ablauf bis zu den Karten, Beschriftung als Beispielrechnung, Fehlermeldung ohne Technikbegriffe, keine Konsolenfehler.
+- **Nicht geprüft:** echte Geräte; ob das Beispielhaus für Kunden als Demo überzeugt.

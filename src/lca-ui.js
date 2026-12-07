@@ -280,7 +280,7 @@
         <select id="lcaDicke">${opt({ exakt: 'exakt für U = 0,24 (gleiche Dämmwirkung)', platte: 'Plattendicke (auf 2 cm aufgerundet)' }, st.dickeModus)}</select>
       </div>
       ${basis.hinweise.map((h) => `<p class="small">ℹ ${esc(h)}</p>`).join('')}
-      <p class="small">Werte und Dicken kommen aus Reiter „Aufmaß &amp; Sanierung“ (Abschnitte 4–7). Änderungen dort werden hier sofort übernommen.</p>
+      <p class="small">Werte und Dicken kommen aus den Reitern „Aufmaß“ und „Sanierung“. Änderungen dort werden hier sofort übernommen.</p>
     </div>
 
     <div class="card">

@@ -179,7 +179,42 @@
     },
   };
 
-  const api = { QUELLE, RSL_QUELLE, ZEITRAEUME, FENSTER_STANDARD, DATENSAETZE, SCHICHTEN, OPTIONEN };
+  /**
+   * Einstufung der Varianten für die Standardansicht (ändert keine Zahl, nur die Auswahl in der Oberfläche).
+   * 'standard' = übliche Ausführung, wird standardmäßig gezeigt; 'weitere' = möglich, aber nicht in der Standardansicht;
+   * 'ungewoehnlich' = bleibt wählbar, wird markiert. Fachlicher Vorschlag (Entwurf) – im Team prüfen.
+   */
+  const UNG_EPS_VHF = 'EPS hinter hinterlüfteter Bekleidung unüblich (Brandschutz, kaum Systemzulassungen)';
+  const UNG_HF_ALU = 'Brennbare Holzfaser mit nichtbrennbarer Alu-Unterkonstruktion: Vorteil der Alu-UK entfällt, unüblich';
+  const EINSTUFUNG = {
+    quelle: 'entwurf',
+    'wdvs-mw-mineralisch': { typ: 'standard' },
+    'wdvs-eps-mineralisch': { typ: 'standard' },
+    'wdvs-holzfaser-mineralisch': { typ: 'standard' },
+    'wdvs-mw-silikat': { typ: 'weitere', grund: 'Silikatputz nur als Proxy-Datensatz (Dispersionsputz) – GWP unsicher' },
+    'wdvs-eps-silikat': { typ: 'weitere', grund: 'Silikatputz nur als Proxy-Datensatz (Dispersionsputz) – GWP unsicher' },
+    'wdvs-holzfaser-silikat': { typ: 'weitere', grund: 'Silikatputz nur als Proxy-Datensatz (Dispersionsputz) – GWP unsicher' },
+    'vhf-mw-holz-holz': { typ: 'standard' },
+    'vhf-mw-alu-alu': { typ: 'standard', grund: 'nichtbrennbare Ausführung, z. B. für Gebäudeklasse 4–5' },
+    'vhf-mw-holz-alu': { typ: 'weitere', grund: 'Metallbekleidung auf Holz-UK möglich, aber seltener' },
+    'vhf-mw-alu-holz': { typ: 'weitere', grund: 'Holzbekleidung auf Alu-UK möglich, aber seltener' },
+    'vhf-holzfaser-holz-holz': { typ: 'standard' },
+    'vhf-holzfaser-holz-alu': { typ: 'weitere', grund: 'Metallbekleidung auf Holz-UK möglich, aber seltener' },
+    'vhf-holzfaser-alu-holz': { typ: 'ungewoehnlich', grund: UNG_HF_ALU },
+    'vhf-holzfaser-alu-alu': { typ: 'ungewoehnlich', grund: UNG_HF_ALU },
+    'vhf-eps-holz-holz': { typ: 'ungewoehnlich', grund: UNG_EPS_VHF },
+    'vhf-eps-holz-alu': { typ: 'ungewoehnlich', grund: UNG_EPS_VHF },
+    'vhf-eps-alu-holz': { typ: 'ungewoehnlich', grund: UNG_EPS_VHF },
+    'vhf-eps-alu-alu': { typ: 'ungewoehnlich', grund: UNG_EPS_VHF },
+    'fenster-holz-dreifach': { typ: 'standard' },
+    'fenster-holzalu-dreifach': { typ: 'standard' },
+    'fenster-pvc-dreifach': { typ: 'standard' },
+    'fenster-holz-zweifach': { typ: 'weitere', grund: '2-fach-Verglasung erreicht Uw ≤ 1,3 W/(m²K) nur mit gutem Rahmen' },
+    'fenster-holzalu-zweifach': { typ: 'weitere', grund: '2-fach-Verglasung erreicht Uw ≤ 1,3 W/(m²K) nur mit gutem Rahmen' },
+    'fenster-pvc-zweifach': { typ: 'weitere', grund: '2-fach-Verglasung erreicht Uw ≤ 1,3 W/(m²K) nur mit gutem Rahmen' },
+  };
+
+  const api = { QUELLE, RSL_QUELLE, ZEITRAEUME, FENSTER_STANDARD, DATENSAETZE, SCHICHTEN, OPTIONEN, EINSTUFUNG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LcaDaten = api;
 })(typeof self !== 'undefined' ? self : this);

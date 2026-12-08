@@ -184,3 +184,50 @@ table.vergleich tr.unzul td:first-child b { text-decoration: line-through; }
 .rec-steuer .small { flex: 1 1 220px; }
 .scatter-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--fg-2); margin: 10px 0 0; }
 .scatter-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+/* ---------- LCA: Ergebnisansichten (Übersicht, opake Fassade, Fenster, Gesamtfassade) ---------- */
+.lca .global { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; margin-top: 12px; }
+.lca .global > div { display: flex; align-items: center; gap: 10px; }
+.lca .global .lbl { font-size: 13px; color: var(--fg-2); }
+.lca .ansichten { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: -4px 0 14px; overflow-x: auto; }
+.lca .ansichten button { background: none; border-radius: 0; min-height: 40px; padding: 0 14px; color: var(--fg-2); border-bottom: 2px solid transparent; white-space: nowrap; }
+.lca .ansichten button:hover { background: none; color: var(--fg); }
+.lca .ansichten button.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }
+.lca .filterzeile { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 10px 12px; margin-bottom: 14px; border-radius: var(--r-m); background: var(--surface-2); }
+.lca .filterzeile label.filter { color: var(--fg-2); }
+.lca .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.lca .stats .kpi span { display: block; }
+.lca .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 1020px) { .lca .zwei { grid-template-columns: 1fr; } }
+.lca .gesamtblock { display: grid; grid-template-columns: 150px 1fr auto; gap: 20px; align-items: center; margin-top: 18px; padding: 16px; border-radius: var(--r-m); background: var(--surface-2); }
+@media (max-width: 760px) { .lca .gesamtblock { grid-template-columns: 1fr; justify-items: start; } }
+.lca svg.ring { width: 150px; height: 150px; color: var(--fg); }
+.lca .gesamtblock h3 { margin-top: 0; }
+.lca .gesamtblock p { margin: 6px 0; }
+.lca .hinweis { font-size: 13px; padding: 8px 12px; border-radius: var(--r-s); background: var(--brand-soft); color: var(--fg); }
+.lca .gross { text-align: right; padding-left: 20px; border-left: 1px solid var(--line); }
+.lca .gross span { display: block; font-size: 12.5px; color: var(--fg-3); }
+.lca .gross b { display: block; font-size: 40px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+@media (max-width: 760px) { .lca .gross { text-align: left; padding-left: 0; border-left: 0; } }
+.lca .konf { grid-template-columns: 1fr 1fr; }
+@media (max-width: 600px) { .lca .konf { grid-template-columns: 1fr; } }
+.lca .konf fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; align-content: start; }
+.lca .konf legend { font-size: 12px; font-weight: 600; color: var(--fg-3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+.lca .opt .summenblock { display: grid; gap: 10px; margin: 8px 0 4px; }
+.lca .opt .summenblock > div span { display: block; font-size: 12.5px; color: var(--fg-3); }
+.lca .opt .summenblock > div b { display: block; font-size: 26px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.lca table.mini tr.summe td { border-top: 1.5px solid var(--fg); }
+.lca i.pt { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+.lca .wandschnitt { display: grid; grid-template-columns: minmax(160px, 250px) 1fr; gap: 16px; align-items: center; }
+@media (max-width: 560px) { .lca .wandschnitt { grid-template-columns: 1fr; } .lca svg.schnitt { max-width: 230px; } }
+.lca svg.schnitt { display: block; width: 100%; height: auto; color: var(--fg); }
+.lca .schichtliste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.lca .schichtliste li { display: flex; align-items: center; gap: 8px; }
+.lca .schichtliste .nr { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--fg); font-size: 10.5px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.lca .schichtliste i { flex: none; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line-strong); }
+.lca table.ergebnis th { font-size: 12px; font-weight: 600; color: var(--fg-3); text-align: right; padding: 4px 8px 6px 0; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.lca table.ergebnis th:nth-child(-n+3) { text-align: left; }
+.lca table.ergebnis td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lca table.ergebnis td:nth-child(3) { text-align: left; }
+.lca table.ergebnis tr.gedimmt td { opacity: .55; }
+.lca .ok { color: var(--ok); } .lca .bad { color: var(--bad); }

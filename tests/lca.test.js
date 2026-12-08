@@ -143,3 +143,14 @@ near(fa.beschlag, 2 / 3.36, 1e-12, 'Beschläge aus Aufmaß');
 assert.throws(() => L.aufbau('wdvs', { daemmstoff: 'kork', putz: 'mineralisch' }), /kork/);
 
 console.log('lca.test.js: alle Prüfungen bestanden (' + (fv.length + fe.length) + ' Varianten: ' + (fv.length + fe.length - 2) + ' gegen Excel, 2 Holz-Alu gegen Handrechnung; Nutzungsdauern BBSR 2026)');
+
+// Einstufung: jede Variante ist eingestuft, je System gibt es Standardvarianten
+{
+  const assert = require('assert');
+  const Lc = require('../src/lca.js');
+  const alle = [...Lc.fassadenVarianten(), ...Lc.fensterVarianten()];
+  alle.forEach((v) => assert.ok(['standard', 'weitere', 'ungewoehnlich'].includes(require('../src/lca-data.js').EINSTUFUNG[v.id] && Lc.einstufung(v.id).typ), 'nicht eingestuft: ' + v.id));
+  for (const sys of ['wdvs', 'vhf', 'fenster']) assert.ok(alle.some((v) => v.system === sys && Lc.einstufung(v.id).typ === 'standard'), 'keine Standardvariante für ' + sys);
+  alle.filter((v) => Lc.einstufung(v.id).typ === 'ungewoehnlich').forEach((v) => assert.ok(Lc.einstufung(v.id).grund, 'ungewöhnlich ohne Grund: ' + v.id));
+  console.log('lca.test.js: Einstufung aller 24 Varianten geprüft');
+}

@@ -172,7 +172,13 @@
     return out;
   }
 
-  const api = { austausch, fensterGeometrie, menge, schichtGwp, aufbau, bilanz, fassadenVarianten, fensterVarianten, fassadenName, fensterName, jeZeitraum, gesamt, NAME };
+  /** Einstufung einer Variante (Standard / weitere / ungewöhnlich) aus lca-data.js. */
+  function einstufung(id) {
+    const e = D.EINSTUFUNG && D.EINSTUFUNG[id];
+    return e ? { typ: e.typ, grund: e.grund || '' } : { typ: 'weitere', grund: '' };
+  }
+
+  const api = { einstufung, austausch, fensterGeometrie, menge, schichtGwp, aufbau, bilanz, fassadenVarianten, fensterVarianten, fassadenName, fensterName, jeZeitraum, gesamt, NAME };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Lca = api;
 })(typeof self !== 'undefined' ? self : this);

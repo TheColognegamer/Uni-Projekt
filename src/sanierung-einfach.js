@@ -1,0 +1,314 @@
+/* Einfache Ansicht „Sanierung“: Schritt für Schritt
+ *   1 Gebäudedaten (Baujahr → Geschosse)  2 Fassade (Wandstärke → Wandaufbau)  3 Fensterdaten  4 Dämmung nach GModG
+ * Rechnet nicht selbst: schreibt in die Eingabefelder der Expertenansicht (sanierung-ui.js) und liest deren Ergebnis.
+ * Beide Ansichten zeigen dadurch immer dieselben Werte. */
+(function () {
+  'use strict';
+  const B = window.Bauphysik, S = window.SanierungUI;
+  const $ = (id) => document.getElementById(id);
+  const root = $('sanEinfach');
+  if (!root || !B || !S) return;
+
+  const fmt = (v, d = 2) => (Number.isFinite(v) ? v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–');
+  const cm = (m) => fmt(m * 100, 0);
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------- Ansicht Einfach / Experte ----------
+  const lese = () => { try { return localStorage.getItem('sanModus') || 'einfach'; } catch { return 'einfach'; } };
+  function ansicht(m) {
+    root.hidden = m !== 'einfach'; $('sanExperte').hidden = m === 'einfach';
+    document.querySelectorAll('#sanModus button').forEach((b) => { const on = b.dataset.modus === m; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+    try { localStorage.setItem('sanModus', m); } catch { /* ohne Speicher ok */ }
+    if (m === 'einfach') { vonExperte(); zeige(schritt); }
+  }
+  document.querySelectorAll('#sanModus button').forEach((b) => b.addEventListener('click', () => ansicht(b.dataset.modus)));
+
+  // Direktaufruf …#sanierung: Expertenansicht der App, Reiter „Sanierung“, einfache Ansicht ab Baujahr
+  function direkt() {
+    if (location.hash !== '#sanierung') return;
+    const mb = $('modeBtn');
+    if (mb && !document.body.classList.contains('experte')) mb.click();
+    const t = document.querySelector('.tabs [data-tab=tabSanierung]'); if (t) t.click();
+    schritt = 'baujahr'; ansicht('einfach');
+  }
+
+  // ---------- Zustand (gespiegelt aus den Feldern der Expertenansicht) ----------
+  const Z = { baujahr: 1960, geschosse: 4, dicke: 36, konstr: 'lochstein', rahmen: 'pvc', glas: 'dreifach' };
+  const SCHRITTE = ['baujahr', 'geschosse', 'dicke', 'aufbau', 'fenster', 'ergebnis'];
+  const PHASE = { baujahr: 1, geschosse: 1, dicke: 2, aufbau: 2, fenster: 3, ergebnis: 4 };
+  let schritt = 'baujahr';
+
+  const feld = (id, wert) => { const el = $(id); if (!el || el.value === String(wert)) return; el.value = String(wert); el.dispatchEvent(new Event('input', { bubbles: true })); };
+  function vonExperte() {
+    Z.baujahr = Math.round(+$('sBaujahr').value) || Z.baujahr;
+    Z.geschosse = Math.round(+$('sGeschosse').value) || Z.geschosse;
+    Z.dicke = +$('sDicke').value || Z.dicke;
+    const k = document.querySelector('input[name=sKonstr]:checked'); if (k) Z.konstr = k.value;
+    const f = (S.ergebnis() || {}).fenster; if (f && f.wahl) { Z.rahmen = f.wahl.rahmen; Z.glas = f.wahl.verglasung; }
+    $('wBaujahr').value = Z.baujahr; $('wDicke').value = Z.dicke;
+    $('wGeschosse').textContent = Z.geschosse;
+  }
+  function setzeKonstr(key) {
+    Z.konstr = key;
+    const r = document.querySelector(`input[name=sKonstr][value=${key}]`);
+    if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+  }
+  const sGkAuto = () => { const g = $('sGk'); if (g && g.value !== 'auto') { g.value = 'auto'; g.dispatchEvent(new Event('input', { bubbles: true })); } };
+
+  // ---------- Navigation ----------
+  function zeige(s) {
+    schritt = s;
+    root.querySelectorAll('.sw-step').forEach((el) => { el.hidden = el.dataset.step !== s; });
+    const n = PHASE[s];
+    root.querySelectorAll('.sw-dots li').forEach((li) => { const i = +li.dataset.n; li.classList.toggle('is-active', i === n); li.classList.toggle('is-done', i < n); });
+    const i = SCHRITTE.indexOf(s);
+    $('wZurueck').style.visibility = i === 0 ? 'hidden' : 'visible';
+    $('wWeiter').hidden = s === 'ergebnis';
+    $('wWeiter').textContent = s === 'fenster' ? 'Dämmung berechnen' : 'Weiter';
+    ({ baujahr: zBaujahr, geschosse: zGeschosse, dicke: zDicke, aufbau: zAufbau, fenster: zFenster, ergebnis: zErgebnis })[s]();
+    const fokus = { baujahr: 'wBaujahr', dicke: 'wDicke' }[s];
+    if (fokus && !root.hidden) setTimeout(() => { const el = $(fokus); if (el && document.activeElement !== el) el.focus({ preventScroll: true }); }, 60);
+    const top = root.getBoundingClientRect().top + window.scrollY - 80;
+    if (!root.hidden && window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
+  }
+  function gueltig(s) {
+    if (s === 'baujahr') { const j = Math.round(+$('wBaujahr').value); return j >= 1800 && j <= 2030; }
+    if (s === 'dicke') { const d = +String($('wDicke').value).replace(',', '.'); const ok = d >= 10 && d <= 100; $('wDickeFehler').hidden = ok; return ok; }
+    return true;
+  }
+  function weiter() { if (!gueltig(schritt)) return; const i = SCHRITTE.indexOf(schritt); if (i < SCHRITTE.length - 1) zeige(SCHRITTE[i + 1]); }
+  function zurueck() { const i = SCHRITTE.indexOf(schritt); if (i > 0) zeige(SCHRITTE[i - 1]); }
+  $('wWeiter').addEventListener('click', weiter);
+  $('wZurueck').addEventListener('click', zurueck);
+  root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input[type=number]')) { e.preventDefault(); weiter(); } });
+  root.querySelectorAll('.sw-dots li').forEach((li) => li.addEventListener('click', () => {
+    if (!li.classList.contains('is-done')) return;
+    zeige(SCHRITTE.find((s) => PHASE[s] === +li.dataset.n));
+  }));
+
+  // ---------- 1a Baujahr ----------
+  const TYPISCH = (j) => j < 1919 ? ['vollstein', 'fachwerkZiegel', 'fachwerkLehm'] : j < 1949 ? ['vollstein', 'zweischalig'] : j < 1958 ? ['vollstein', 'lochstein', 'sonstige']
+    : j < 1979 ? ['lochstein', 'zweischalig', 'sonstige'] : ['lochstein', 'zweischaligDaemm', 'holzGedaemmt'];
+  const KLASSENTEXT = { 'bis 1918': 'Gründerzeit: meist Vollziegel oder Fachwerk.', '1919–1948': 'Zwischenkriegszeit: meist Vollziegel, teils zweischalig.',
+    '1949–1957': 'Wiederaufbau: Vollziegel, Trümmersplitt- und erste Hohlblocksteine.', '1958–1968': 'Typischer Nachkriegsbau: Hochlochziegel und Bims-Hohlblocksteine.',
+    '1969–1978': 'Vor der ersten Wärmeschutzverordnung: Hochlochziegel, Bims, zweischalig.', '1979–1983': 'Erste Wärmeschutzverordnung: etwas besser gedämmte Wände.',
+    '1984–1994': 'Zweite Wärmeschutzverordnung.', '1995–2001': 'Dritte Wärmeschutzverordnung.', 'ab 2002': 'Energieeinsparverordnung: Wände bereits gut gedämmt.' };
+  $('wBaujahrChips').innerHTML = [1950, 1955, 1960, 1965, 1970].map((j) => `<button type="button" data-j="${j}">${j}</button>`).join('');
+  $('wBaujahrChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $('wBaujahr').value = b.dataset.j; zBaujahrEingabe(); });
+  function zBaujahrEingabe() {
+    const j = Math.round(+$('wBaujahr').value);
+    if (j >= 1800 && j <= 2030) { Z.baujahr = j; feld('sBaujahr', j); }
+    zBaujahr();
+  }
+  $('wBaujahr').addEventListener('input', zBaujahrEingabe);
+  function zBaujahr() {
+    const j = Math.round(+$('wBaujahr').value);
+    $('wBaujahrChips').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.j === j));
+    if (!(j >= 1800 && j <= 2030)) { $('wKlasse').innerHTML = 'Bitte ein Baujahr zwischen 1800 und 2030 eingeben.'; $('wWeiter').disabled = true; return; }
+    $('wWeiter').disabled = false;
+    const k = B.baualtersklasse(j);
+    $('wKlasse').innerHTML = `Baualtersklasse <b>${k.text}</b>. ${KLASSENTEXT[k.text] || ''}`
+      + (j < 1950 || j > 1970 ? ' <br>Das Tool ist auf Bestand von 1950 bis 1970 ausgelegt, rechnet aber auch andere Baujahre.' : '');
+  }
+
+  // ---------- 1b Geschosse ----------
+  root.querySelectorAll('[data-sg]').forEach((b) => b.addEventListener('click', () => {
+    Z.geschosse = Math.min(40, Math.max(1, Z.geschosse + +b.dataset.sg));
+    $('wGeschosse').textContent = Z.geschosse; sGkAuto(); feld('sGeschosse', Z.geschosse); zGeschosse();
+  }));
+  function hausSvg(n) {
+    const sichtbar = Math.min(n, 10), gh = 14, w = 110, x0 = 25, h = sichtbar * gh, top = 18, y0 = top + 24, boden = y0 + h;
+    let s = `<svg viewBox="0 0 160 ${boden + 22}"><path class="d" d="M${x0 - 6} ${y0}L${x0 + w / 2} ${top}L${x0 + w + 6} ${y0}"/>`;
+    for (let i = 0; i < sichtbar; i++) {
+      const y = y0 + i * gh;
+      s += `<rect class="g" x="${x0}" y="${y + 1}" width="${w}" height="${gh - 2}" rx="2"/>`;
+      for (let k = 0; k < 4; k++) s += `<rect x="${x0 + 10 + k * 25}" y="${y + 4}" width="12" height="6" rx="1" fill="var(--surface)"/>`;
+    }
+    if (n > 10) s += `<text x="${x0 + w / 2}" y="${y0 - 2}" text-anchor="middle" style="fill:var(--fg-3)">… ${n} Geschosse</text>`;
+    const y7 = boden - Math.min(h, ((7 - B.EG_HOEHE) / B.GESCHOSSHOEHE + 1) * gh);
+    if (n > 1) s += `<path class="h7" d="M8 ${y7}H152"/><text x="150" y="${y7 - 3}" text-anchor="end">7 m</text>`;
+    return s + `<path class="boden" d="M6 ${boden}H154"/></svg>`;
+  }
+  const GK_TEXT = { gk13: 'Alle drei Dämmstoffe sind brandschutztechnisch möglich.',
+    gk45: 'Ab hier gelten strengere Brandschutzregeln: Bei der Vorhangfassade nur nichtbrennbare Dämmung, beim WDVS mit EPS sind Brandriegel nötig.',
+    hochhaus: 'Hochhaus: Es sind nur nichtbrennbare Dämmstoffe zulässig.' };
+  function zGeschosse() {
+    $('wGeschosse').textContent = Z.geschosse;
+    $('wHaus').innerHTML = hausSvg(Z.geschosse);
+    const g = B.gebaeudeklasse(Z.geschosse);
+    $('wGk').innerHTML = `Oberstes Geschoss ca. <b>${fmt(g.hoehe, 1)} m</b> über Gelände → <b>${g.name}</b>. ${GK_TEXT[g.key]}`;
+  }
+
+  // ---------- 2a Wandstärke ----------
+  const DICKEN = [[24, 'Hohlblock'], [30, ''], [36.5, '1½ Stein'], [38, ''], [49, '2 Stein']];
+  $('wDickeChips').innerHTML = DICKEN.map(([d, t]) => `<button type="button" data-d="${d}">${String(d).replace('.', ',')} cm${t ? ' · ' + t : ''}</button>`).join('');
+  $('wDickeChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $('wDicke').value = b.dataset.d; zDickeEingabe(); });
+  function zDickeEingabe() {
+    const d = +String($('wDicke').value).replace(',', '.');
+    if (d >= 10 && d <= 100) { Z.dicke = d; feld('sDicke', d); $('wDickeFehler').hidden = true; }
+    zDicke();
+  }
+  $('wDicke').addEventListener('input', zDickeEingabe);
+  function zDicke() {
+    const d = +String($('wDicke').value).replace(',', '.');
+    $('wDickeChips').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.d === d));
+  }
+
+  // ---------- 2b Wandaufbau ----------
+  const ICON = {
+    lochstein: '<rect class="ws-stein" x="4" y="6" width="22" height="20" rx="1"/><rect class="ws-stein" x="30" y="6" width="22" height="20" rx="1"/><rect class="ws-stein" x="4" y="30" width="22" height="20" rx="1"/><rect class="ws-stein" x="30" y="30" width="22" height="20" rx="1"/>'
+      + [9, 15, 21, 35, 41, 47].map((x) => [11, 17, 35, 41].map((y) => `<rect class="ws-loch" x="${x - 2}" y="${y - 2}" width="4" height="4" rx="1"/>`).join('')).join(''),
+    vollstein: [0, 1, 2, 3].map((r) => [0, 1, 2].map((c) => `<rect class="ws-stein" x="${(r % 2 ? -8 : 4) + c * 24}" y="${6 + r * 11}" width="22" height="9" rx="1"/>`).join('')).join('') + '<rect x="0" y="0" width="4" height="56" fill="var(--surface)"/><rect x="52" y="0" width="4" height="56" fill="var(--surface)"/>',
+    zweischalig: '<rect class="ws-stein" x="6" y="6" width="22" height="44" rx="1"/><rect class="ws-klinker" x="36" y="6" width="13" height="44" rx="1"/><path class="ws-linie" d="M36 17h13M36 28h13M36 39h13"/>',
+    zweischaligDaemm: '<rect class="ws-stein" x="6" y="6" width="22" height="44" rx="1"/><rect class="ws-daemm" x="28" y="6" width="8" height="44"/><path class="ws-linie" d="M28 10l8 5-8 5 8 5-8 5 8 5-8 5 8 5"/><rect class="ws-klinker" x="37" y="6" width="13" height="44" rx="1"/><path class="ws-linie" d="M37 17h13M37 28h13M37 39h13"/>',
+    sonstige: '<rect class="ws-beton" x="6" y="6" width="44" height="44" rx="2"/><text x="28" y="36" text-anchor="middle" class="ws-frage">?</text>',
+    holzGedaemmt: '<rect class="ws-daemm" x="6" y="6" width="44" height="44"/><path class="ws-linie" d="M10 10l8 6-8 6 8 6-8 6 8 6-8 6M34 10l8 6-8 6 8 6-8 6 8 6-8 6"/><rect class="ws-holz" x="22" y="6" width="8" height="44"/><rect class="ws-holz" x="4" y="6" width="3" height="44"/><rect class="ws-holz" x="49" y="6" width="3" height="44"/>',
+    fachwerkLehm: '<rect class="ws-lehm" x="6" y="6" width="44" height="44"/><path class="ws-holz" d="M6 6h44v5H6zM6 45h44v5H6zM6 6h5v44H6zM45 6h5v44h-5zM25.5 6h5v44h-5z"/><path class="ws-holz" d="M11 43 25.5 15v7L13 45z"/>',
+    fachwerkZiegel: '<rect class="ws-klinker" x="6" y="6" width="44" height="44"/><path class="ws-linie" d="M11 18h14M11 29h14M11 40h14M31 18h14M31 29h14M31 40h14"/><path class="ws-holz" d="M6 6h44v5H6zM6 45h44v5H6zM6 6h5v44H6zM45 6h5v44h-5zM25.5 6h5v44h-5z"/>',
+    holzSonstige: [0, 1, 2, 3, 4].map((i) => `<rect class="ws-holz" x="6" y="${6 + i * 9}" width="44" height="8" rx="1"/>`).join(''),
+  };
+  const GRUPPEN = { massiv: 'Gemauert / Beton', holz: 'Holz / Fachwerk' };
+  function zAufbau() {
+    const typ = TYPISCH(Z.baujahr), d = Z.dicke / 100;
+    $('wAufbau').innerHTML = Object.entries(GRUPPEN).map(([g, titel]) => `<div class="sw-gruppe"><p>${titel}</p><div class="sw-gitter">`
+      + Object.entries(B.WANDKONSTRUKTIONEN).filter(([, v]) => v.gruppe === g).map(([k, v]) => {
+        let u = null, ersatz = false;
+        try { const w = B.bestandswand(Z.baujahr, k, d); u = w.u; ersatz = w.konstruktion !== k; } catch { /* Wandstärke ungültig */ }
+        const name = v.name.replace(/:.*/, ''), zusatz = v.name.includes(':') ? v.name.replace(/^[^:]*:\s*/, '') : '';
+        return `<label class="sw-wand"><input type="radio" name="wKonstr" value="${k}"${k === Z.konstr ? ' checked' : ''}>`
+          + `<svg viewBox="0 0 56 56" aria-hidden="true">${ICON[k] || ''}</svg>`
+          + `<span><b>${esc(name)}</b>${zusatz ? `<small>${esc(zusatz)}</small>` : ''}<small>${esc(v.laie)}</small>`
+          + `<span class="meta"><span class="sw-pill">U heute ${u == null ? '–' : fmt(u, 2)}</span>`
+          + (typ.includes(k) ? `<span class="sw-pill typ">typisch für ${Z.baujahr}</span>` : '')
+          + (ersatz ? '<span class="sw-pill ersatz" title="Für diese Baualtersklasse enthält die amtliche Tabelle keinen Wert; es wird ein Ersatzwert verwendet.">Ersatzwert</span>' : '')
+          + '</span></span></label>';
+      }).join('') + '</div></div>').join('')
+      + '<p class="sw-fuss">U-Werte: amtliche Pauschalwerte nach Bekanntmachung zur Datenaufnahme im Wohngebäudebestand (2020), Tabelle 2.</p>';
+  }
+  $('wAufbau').addEventListener('change', (e) => { if (e.target.name === 'wKonstr') setzeKonstr(e.target.value); });
+
+  // ---------- 3 Fensterdaten ----------
+  const RAHMEN_ICON = {
+    pvc: '<rect x="4" y="3" width="26" height="28" rx="2" fill="#f4f4f2" stroke="var(--fg-3)" stroke-width="2.5"/><rect x="9" y="8" width="16" height="18" fill="color-mix(in srgb, var(--c-facade) 20%, transparent)"/>',
+    holz: '<rect x="4" y="3" width="26" height="28" rx="2" fill="#a8743f" stroke="#7a5128" stroke-width="2"/><rect x="9" y="8" width="16" height="18" fill="color-mix(in srgb, var(--c-facade) 22%, var(--surface))"/>',
+    holzalu: '<rect x="3" y="2" width="28" height="30" rx="2" fill="#9aa0a6"/><rect x="6" y="5" width="22" height="24" rx="1" fill="#a8743f"/><rect x="10" y="9" width="14" height="16" fill="color-mix(in srgb, var(--c-facade) 22%, var(--surface))"/>',
+  };
+  const RAHMEN_TXT = { pvc: 'Günstig, pflegeleicht', holz: 'Natürlich, braucht Anstrich', holzalu: 'Holz innen, Alu-Wetterschutz außen' };
+  const GLAS_ICON = { zweifach: '<path d="M12 4v26M20 4v26" stroke="var(--c-facade)" stroke-width="2.5"/>', dreifach: '<path d="M9 4v26M17 4v26M25 4v26" stroke="var(--c-facade)" stroke-width="2.5"/>' };
+  const GLAS_TXT = { zweifach: 'Zwei Scheiben, Ug ≈ 1,1', dreifach: 'Drei Scheiben, Ug ≈ 0,6 – heute Standard' };
+  $('wRahmen').innerHTML = Object.entries(B.RAHMEN).map(([k, v]) => `<label class="sw-kachel"><input type="radio" name="wRahmen" value="${k}"><svg viewBox="0 0 34 34" aria-hidden="true">${RAHMEN_ICON[k]}</svg><b>${esc(v.name.replace(' (Kunststoff)', ''))}${k === 'pvc' ? ' (Kunststoff)' : ''}</b><small>${RAHMEN_TXT[k]}</small></label>`).join('');
+  $('wGlas').innerHTML = Object.entries(B.VERGLASUNG).map(([k, v]) => `<label class="sw-kachel"><input type="radio" name="wGlas" value="${k}"><svg viewBox="0 0 34 34" aria-hidden="true">${GLAS_ICON[k]}</svg><b>${v.name}-Verglasung</b><small>${GLAS_TXT[k]}</small><small class="uw" data-glas="${k}"></small></label>`).join('');
+  root.addEventListener('change', (e) => {
+    if (e.target.name === 'wRahmen') { Z.rahmen = e.target.value; S.waehleFenster(Z.rahmen, Z.glas); }
+    if (e.target.name === 'wGlas') { Z.glas = e.target.value; S.waehleFenster(Z.rahmen, Z.glas); }
+  });
+  function zFenster() {
+    const r = S.ergebnis() || {};
+    const ausAufmass = r.flaechen && r.flaechen.quelle === 'aufmass';
+    if (ausAufmass) {
+      $('wFlaechen').innerHTML = `<span><b>${r.fenster ? r.fenster.anzahl : 0} Fenster</b> mit zusammen <b>${fmt(r.fenster ? r.fenster.flaeche : 0, 1)} m²</b></span><span class="tag">aus dem Aufmaß</span>`;
+    } else if (!$('wFlaechen').querySelector('input')) {
+      $('wFlaechen').innerHTML = `<span>Anzahl</span><span class="field"><input id="wAnz" type="number" min="0" step="1" value="${$('aAnz').value}" aria-label="Anzahl Fenster"><span class="unit">Stück</span></span>`
+        + `<span>je</span><span class="field"><input id="wB" type="number" min="0.2" step="0.05" value="${$('aB').value}" aria-label="Fensterbreite"><span class="unit">×</span><input id="wH" type="number" min="0.2" step="0.05" value="${$('aH').value}" aria-label="Fensterhöhe"><span class="unit">m</span></span>`
+        + '<span class="tag">Annahme, bis das Foto-Aufmaß Werte liefert</span>';
+      [['wAnz', 'aAnz'], ['wB', 'aB'], ['wH', 'aH']].forEach(([w, a]) => $(w).addEventListener('input', () => { if (+$(w).value >= 0) feld(a, $(w).value); }));
+    }
+    root.querySelectorAll('input[name=wRahmen]').forEach((i) => { i.checked = i.value === Z.rahmen; });
+    root.querySelectorAll('input[name=wGlas]').forEach((i) => { i.checked = i.value === Z.glas; });
+    const f = r.fenster;
+    root.querySelectorAll('#wGlas .uw').forEach((el) => {
+      const o = f && f.optionen.find((x) => x.rahmen === Z.rahmen && x.verglasung === el.dataset.glas);
+      el.innerHTML = o ? `Mit diesem Rahmen: U<sub>w</sub> ${fmt(o.uwNeu)} ${o.erfuellt ? '✓' : '✗'}` : '';
+    });
+    const g = f && f.gewaehlt;
+    $('wFensterWert').innerHTML = !g ? '<span class="txt">Keine Fenster angegeben.</span>'
+      : `<span class="zahl">U<sub>w</sub> ${fmt(g.uwNeu)}<small>W/(m²K)</small></span>`
+        + `<span class="badge ${g.erfuellt ? 'ok' : 'bad'}">${g.erfuellt ? 'zulässig nach GModG' : 'nicht zulässig (über 1,3)'}</span>`
+        + `<span class="txt">${g.erfuellt ? 'Jedes Fenster hält den Höchstwert ein.' : 'Mindestens ein Fenster liegt über 1,3. Kleine Fenster mit 2-fach-Verglasung schaffen den Wert oft nicht – 3-fach wählen.'}</span>`;
+  }
+
+  // ---------- 4 Dämmung nach GModG ----------
+  function badge(x) {
+    const bs = x.brandschutz;
+    if (!bs.zulaessig) return '<span class="badge bad">nicht zulässig</span>';
+    return bs.auflage ? '<span class="badge warn">zulässig mit Auflage</span>' : '<span class="badge ok">zulässig</span>';
+  }
+  function systemKarte(r, sys) {
+    const v = r.varianten.filter((x) => x.system === sys), uk = r.unterkonstruktion_vhf;
+    const kopf = sys === 'wdvs'
+      ? '<div><h4>Wärmedämmverbundsystem (WDVS)</h4><p class="unter">Dämmplatten direkt auf die Wand, darauf Putz.</p></div>'
+      : `<div><h4>Vorhangfassade, hinterlüftet</h4><p class="unter">Dämmung, Luftschicht, Bekleidung auf Unterkonstruktion.</p></div>
+         <div class="seg" role="group" aria-label="Unterkonstruktion">${Object.entries(B.UNTERKONSTRUKTION).map(([k, u]) => `<button type="button" data-uk="${k}" class="${k === uk ? 'active' : ''}">${u.name.replace('-Unterkonstruktion', '')}</button>`).join('')}</div>`;
+    return `<div class="sw-system"><div class="sw-system-kopf">${kopf}</div><ul class="sw-daemm">`
+      + v.map((x) => {
+        const bs = x.brandschutz, ok = bs.zulaessig;
+        const grund = !ok ? `<p class="grund">${esc(bs.grund)}</p>` : bs.auflage ? `<p class="grund auflage">Auflage: ${esc(bs.auflage)}</p>` : '';
+        return `<li class="${ok ? '' : 'nein'}"><div class="z1"><span class="name">${B.DAEMMSTOFFE[x.daemmstoff].name}</span>`
+          + `<span class="platte">${cm(x.d)} cm<small> Platte</small></span></div>`
+          + `<div class="sw-balken" aria-hidden="true"><i style="width:${Math.min(100, x.d / 0.30 * 100).toFixed(0)}%"></i></div>`
+          + `<div class="z2">${badge(x)}<span>U neu ${fmt(x.uNeu, 3)}</span><span>rechnerisch ${fmt(x.dTheoretisch * 100, 1)} cm</span><span>${fmt(x.volumen_m3, 1)} m³</span></div>${grund}</li>`;
+      }).join('') + '</ul></div>';
+  }
+  function zErgebnis() {
+    const r = S.ergebnis();
+    const el = $('wErgebnis');
+    if (!r || !r.varianten || !r.wand) { el.innerHTML = `<p class="sw-fehler">Noch kein Ergebnis: ${esc((r && r.fehler && r.fehler.join(' ')) || 'Eingaben prüfen.')}</p>`; return; }
+    const zul = r.varianten.filter((x) => x.brandschutz.zulaessig);
+    const dMin = Math.min(...zul.map((x) => x.d)), dMax = Math.max(...zul.map((x) => x.d));
+    const gk = B.GEBAEUDEKLASSEN[r.gebaeude.gebaeudeklasse];
+    const f = r.fenster, g = f && f.gewaehlt;
+    const kon = B.WANDKONSTRUKTIONEN[r.wand.konstruktion];
+    const hinweise = [...new Set([...(r.wand.hinweise || []), ...r.varianten.flatMap((x) => x.warnungen)])];
+    el.innerHTML = `<div class="sw-kopf"><p class="eyebrow">Dämmung nach GModG</p><h3>Das braucht Ihre Fassade</h3>
+        <p class="sw-lead">Baujahr ${r.wand.baujahr}, ${esc(kon.name.replace(/:.*/, ''))}, ${fmt(r.wand.gesamtDicke_m * 100, 0)} cm, ${r.gebaeude.geschosse} Geschosse.
+        Ziel nach GModG Anlage 7: Außenwand U ≤ 0,24, Fenster U<sub>w</sub> ≤ 1,3 W/(m²K).</p></div>
+      <div class="sw-kpis">
+        <div class="sw-kpi"><span>U-Wert Wand</span><b>${fmt(r.wand.u, 1)}<span class="pfeil">→</span><span class="gut">≤ 0,24</span></b></div>
+        <div class="sw-kpi"><span>Dämmplatten (zulässig)</span><b>${zul.length ? (dMin === dMax ? cm(dMin) : cm(dMin) + '–' + cm(dMax)) + ' cm' : '–'}</b></div>
+        <div class="sw-kpi"><span>Gebäudeklasse</span><b>${gk.kurz}</b></div>
+        <div class="sw-kpi"><span>Fenster</span><b>${g ? 'U<sub>w</sub> ' + fmt(g.uwNeu) : '–'}</b></div>
+      </div>
+      <p class="sw-abschnitt">Dämmsysteme und Dämmstoffe (${zul.length} von ${r.varianten.length} zulässig)</p>
+      <div class="sw-systeme">${systemKarte(r, 'wdvs')}${systemKarte(r, 'vhf')}</div>
+      <p class="sw-abschnitt">Fenster</p>
+      ${f ? `<div class="sw-fenster-erg">
+        <div class="sw-fenster-wahl"><h4>Ihre Wahl: ${esc(B.RAHMEN[g.rahmen].name)}, ${B.VERGLASUNG[g.verglasung].name}-Verglasung</h4>
+          <div class="zahl">U<sub>w</sub> ${fmt(g.uwNeu)}<small>W/(m²K)</small></div>
+          <span class="badge ${g.erfuellt ? 'ok' : 'bad'}">${g.erfuellt ? 'zulässig nach GModG' : 'nicht zulässig'}</span>
+          <p>${f.anzahl} Fenster, ${fmt(f.flaeche, 1)} m² (Glas ${fmt(g.flaecheGlas, 1)} m², Rahmen ${fmt(g.flaecheRahmen, 1)} m²).</p>
+          <button type="button" class="btn btn-quiet btn-sm" data-geh="fenster">Fenster ändern</button></div>
+        <div class="sw-fenster-alle"><table><tbody>${[...f.optionen].sort((a, b) => a.uwNeu - b.uwNeu).map((o) => `<tr class="${o === g ? 'akt' : ''}"><td>${esc(B.RAHMEN[o.rahmen].name.replace(' (Kunststoff)', ''))}, ${B.VERGLASUNG[o.verglasung].name}</td><td>${fmt(o.uwNeu)}</td><td class="${o.erfuellt ? 'ok' : 'bad'}">${o.erfuellt ? '✓' : '✗'}</td></tr>`).join('')}</tbody></table></div>
+      </div>` : '<p class="small">Keine Fenster angegeben.</p>'}
+      ${hinweise.length ? `<ul class="sw-hinweise">${hinweise.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      <div class="sw-aktionen">
+        <button type="button" class="btn btn-primary" id="wPdf">PDF herunterladen</button>
+        <button type="button" class="btn" data-geh="baujahr">Angaben ändern</button>
+        <button type="button" class="btn btn-quiet" id="wDetails">Alle Details (Experte)</button>
+        <span class="small" id="wPdfInfo"></span>
+      </div>
+      <p class="sw-fuss">Flächen: ${r.flaechen.quelle === 'aufmass' ? 'aus dem Foto-Aufmaß' : 'Annahme (' + fmt(r.bezugsflaeche_m2, 0) + ' m² Wand netto), bis das Aufmaß Werte liefert'}.
+        Plattendicken auf 2 cm aufgerundet. Grobe Abschätzung für Leistungsphase 2, ersetzt keine Fachplanung (Brand-, Feuchte- und Wärmeschutz).</p>`;
+  }
+  $('wErgebnis').addEventListener('click', async (e) => {
+    const uk = e.target.closest('[data-uk]');
+    if (uk) { feld('sUk', uk.dataset.uk); return; }
+    const geh = e.target.closest('[data-geh]');
+    if (geh) { zeige(geh.dataset.geh); return; }
+    if (e.target.closest('#wDetails')) { ansicht('experte'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (e.target.closest('#wPdf')) { $('wPdfInfo').textContent = 'PDF wird erstellt …'; $('wPdfInfo').textContent = await S.pdf(); }
+  });
+
+  // Neu zeichnen, wenn das Rechenmodul neue Werte liefert (auch aus dem Aufmaß)
+  window.addEventListener('sanierung', () => {
+    if (root.hidden) return;
+    if (schritt === 'ergebnis') zErgebnis();
+    else if (schritt === 'fenster') zFenster();
+    else if (schritt === 'aufbau') zAufbau();
+  });
+
+  ansicht(lese());
+  // erst nach allen Skripten: Moduswechsel und Reiter hängen an kunde.js und lca-ui.js
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', direkt); else setTimeout(direkt, 0);
+  window.addEventListener('hashchange', direkt);
+  window.SanierungEinfach = { zeige, ansicht, zustand: () => ({ ...Z, schritt }) };
+})();

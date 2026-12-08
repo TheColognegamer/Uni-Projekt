@@ -11,6 +11,8 @@
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   let aufmass = null; // letzte Werte vom Aufmaß-Modul
   let letztes = null;
+  // gewähltes Fenster (aus der einfachen Ansicht „Fensterdaten“); in der Expertenansicht markiert
+  const wahl = { rahmen: 'pvc', verglasung: 'dreifach' };
 
   const GRUPPEN = { massiv: 'Gemauert / Beton', holz: 'Holz / Fachwerk' };
   $('sKonstr').innerHTML = Object.entries(GRUPPEN).map(([g, titel]) => `<div class="small"><b>${titel}</b></div>`
@@ -89,9 +91,10 @@
     const anteil = (+$('fAnteil').value) / 100;
     if (!fl.fenster.length) { $('fRes').innerHTML = '<tr><td>Keine Fenster angegeben.</td></tr>'; $('fInfo').textContent = ''; out.fenster = null; return; }
     const opts = B.fensterOptionen(fl.fenster, anteil);
-    out.fenster = { anzahl: opts[0].anzahl, flaeche: opts[0].flaeche, rahmenanteil: anteil, optionen: opts };
+    const gewaehlt = opts.find((o) => o.rahmen === wahl.rahmen && o.verglasung === wahl.verglasung) || null;
+    out.fenster = { anzahl: opts[0].anzahl, flaeche: opts[0].flaeche, rahmenanteil: anteil, optionen: opts, wahl: { ...wahl }, gewaehlt };
     $('fRes').innerHTML = '<tr><td><b>Rahmen</b></td><td><b>Verglasung</b></td><td><b>U<sub>w</sub></b></td><td><b>GModG</b></td></tr>'
-      + opts.map((o) => `<tr><td>${B.RAHMEN[o.rahmen].name}</td><td>${B.VERGLASUNG[o.verglasung].name}</td>`
+      + opts.map((o) => `<tr${o === gewaehlt ? ' class="gewaehlt"' : ''}><td>${B.RAHMEN[o.rahmen].name}${o === gewaehlt ? ' <span class="tag">gewählt</span>' : ''}</td><td>${B.VERGLASUNG[o.verglasung].name}</td>`
         + `<td>${fmt(o.uwNeu)}${o.anzahl > 1 && new Set(o.einzeln.map((e) => e.uw.toFixed(2))).size > 1 ? ' Ø' : ''}</td>`
         + `<td class="${o.erfuellt ? 'ok' : 'bad'}">${o.erfuellt ? '✓ zulässig' : '✗ über 1,3'}</td></tr>`).join('');
     $('fInfo').innerHTML = `${opts[0].anzahl} Fenster, ${fmt(opts[0].flaeche)} m² (Glas ${fmt(opts[0].flaecheGlas)} m², Rahmen ${fmt(opts[0].flaecheRahmen)} m²). `
@@ -173,7 +176,8 @@
 
   // ---------- PDF ----------
   async function pdfSpeichern() {
-    const info = $('zfPdfInfo');
+    const el = $('zfPdfInfo'); let meldung = '';
+    const info = { set textContent(t) { meldung = t; if (el) el.textContent = t; } };
     try {
       const bytes = window.PdfBericht.erzeugen(letztes);
       const name = `Fassadensanierung_Baujahr-${letztes.wand.baujahr}_${new Date().toISOString().slice(0, 10)}.pdf`;
@@ -182,7 +186,7 @@
       if (dl) {
         try { await dl.save({ filename: name, data: new Blob([bytes], { type: 'application/pdf' }) }); info.textContent = 'PDF gespeichert.'; }
         catch (e) { info.textContent = e && e.code === 'declined' ? 'Download abgebrochen.' : 'Download hier nicht möglich (' + ((e && e.code) || 'Fehler') + ').'; }
-        return;
+        return meldung;
       }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
@@ -190,6 +194,7 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       info.textContent = 'PDF erstellt: ' + name;
     } catch (e) { info.textContent = '⚠ PDF konnte nicht erstellt werden: ' + e.message; }
+    return meldung;
   }
 
   function render() {
@@ -216,5 +221,14 @@
   $('sKonstr').addEventListener('change', render);
   render();
 
-  window.SanierungUI = { ergebnis: () => letztes };
+  window.SanierungUI = {
+    ergebnis: () => letztes,
+    /** Fenster wählen (Rahmen: pvc | holz | holzalu, Verglasung: zweifach | dreifach) und neu rechnen */
+    waehleFenster(rahmen, verglasung) {
+      if (B.RAHMEN[rahmen]) wahl.rahmen = rahmen;
+      if (B.VERGLASUNG[verglasung]) wahl.verglasung = verglasung;
+      render();
+    },
+    pdf: () => pdfSpeichern(),
+  };
 })();

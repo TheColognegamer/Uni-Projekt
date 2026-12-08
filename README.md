@@ -58,6 +58,17 @@ Panel „4 · Sanierung“ und „5 · Fenstertausch“ (Code: `src/bauphysik.js
 - **Schnittstellen:** Eingang Ereignis `flaechen` (vom Aufmaß), Ausgang Ereignis `sanierung` bzw. `window.SanierungUI.ergebnis()` (für Kosten/CO₂). Felder und Einheiten: `docs/schnittstelle-sanierung.md`.
 - **Annahmen:** Alle λ-, Ug-, Uf-, ψ- und ΔU-Werte stehen mit Quelle in `src/bauphysik.js` und sind dort änderbar.
 
+### Einfache Ansicht und Expertenansicht (Reiter „Sanierung“)
+Oben rechts im Reiter „Sanierung“ wird zwischen **Einfach** und **Experte** umgeschaltet (wird im Browser gemerkt).
+- **Einfach** (`src/sanierung-einfach.js`, `src/sanierung-einfach.css`): eine Frage pro Schritt.
+  1. *Gebäudedaten*: Baujahr → Geschosse (mit Baualtersklasse und Gebäudeklasse)
+  2. *Fassade*: Wandstärke in cm → Wandaufbau (Kacheln mit Querschnitt, heutigem U-Wert und „typisch für Baujahr“)
+  3. *Fensterdaten*: Anzahl/Maße (bis das Aufmaß liefert), Rahmen, Verglasung, U<sub>w</sub> live
+  4. *Dämmung nach GModG*: WDVS und Vorhangfassade mit allen Dämmstoffen, Plattendicke, U neu, Menge, Brandschutz; gewähltes Fenster; PDF
+- **Experte**: alle Eingaben und Tabellen wie bisher.
+- Beide Ansichten nutzen dieselben Felder und denselben Rechenkern. Direktaufruf: `index.html#sanierung`.
+- Test: `node tests/sanierung-einfach.mjs [bildordner]` (Playwright, Desktop und Handy).
+
 ## LCA · CO₂-Vergleich (Reiter „LCA“)
 GWP-total (A1–A3 + B4 + C3 + C4, DIN EN 15804+A2 / DIN EN 15978) aller Fassadenvarianten (6 WDVS, 12 VHF) und Fenster (6: Holz, Holz-Alu, PVC × 2-/3-fach, wie im Modul Sanierung) für 30 und 50 Jahre, mit ÖKOBAUDAT-2024-II-Daten. Holz-Alu ist mangels generischem Datensatz als Holzrahmen + Alu-Deckschale angenähert.
 Flächen und Dämmdicken (gleiches U = 0,24 nach GModG) kommen aus dem Modul Sanierung (Ereignis `sanierung`).

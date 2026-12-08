@@ -85,3 +85,5 @@ const fen  = B.fensterOptionen([{ b: 1.2, h: 1.4 }], 0.30);       // 6 Fensterop
 ```
 
 Schlüssel und Kennwerte: `B.WANDKONSTRUKTIONEN`, `B.BAUALTERSKLASSEN`, `B.DAEMMSTOFFE`, `B.SYSTEME`, `B.UNTERKONSTRUKTION`, `B.RAHMEN`, `B.VERGLASUNG`.
+
+Zusätzlich: `fenster.wahl = { rahmen, verglasung }` und `fenster.gewaehlt` (gewählte Option aus `optionen`; Standard PVC, 3-fach). Für Kosten und CO₂ der Fenster bitte `gewaehlt` verwenden.

@@ -249,3 +249,8 @@ Es müssen **nicht alle** Prompts erfasst werden – nur repräsentative und fü
 ### P-16 · Name des Tools · 08.12.2026 · Moritz
 - **Prompt:** „Das ganze Tool soll heißen: Fassadensanierungstool für Wohngebäude 1950–1970er Jahre.“
 - **KI-Ergebnis:** Name „Fassadensanierungstool für Wohngebäude der 1950er- bis 1970er-Jahre“ im Browsertitel, in der Kopfzeile (Titel + Untertitel), in der PDF-Fußzeile und in der README.
+
+### P-17 · Expertenansicht als Schrittfolge · 08.12.2026 · Moritz
+- **Prompt:** „Die Expertenansicht soll auch so wie die einfache Ansicht aufgebaut werden bei den Auswahlmöglichkeiten. Einfach immer einzelne Schritte zu jedem Abschnitt, durch die man sich durchklicken muss.“
+- **KI-Ergebnis:** Expertenansicht mit Fortschrittsleiste und fünf Schritten (Gebäudedaten, Fassade, Fensterdaten, Dämmung nach GModG, Zusammenfassung). Auswahl wie in der einfachen Ansicht: Wandaufbau-Kacheln mit Querschnitt und U-Wert, Geschoss-Zähler, Fenster-Kacheln, Schalter für Gebäudeklasse und Unterkonstruktion; zusätzlich alle Detailfelder und Tabellen. Alle Feld-IDs blieben gleich, Rechnung und Schnittstellen unverändert. „Alle Details“ aus der einfachen Ansicht springt in Schritt 4.
+- **Tests:** `tests/sanierung-einfach.mjs` um die Expertenschritte erweitert (84 Prüfungen). `tests/szenarien-ui.mjs` (Gruppe) an die Schrittfolge angepasst; lokal mit Dateiserver geprüft: 160 von 161 Abgleichen gleich, einzige Meldung ist der fehlende `/api/status` des Dateiservers (mit `server.mjs` nicht vorhanden).

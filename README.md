@@ -67,7 +67,7 @@ Oben rechts im Reiter „Sanierung“ wird zwischen **Einfach** und **Experte** 
   2. *Fassade*: Wandstärke in cm (ein Feld, Skizze der ganzen Wanddicke, Putz vernachlässigt) → Wandaufbau (Kacheln mit Querschnitt, U-Wert und „typisch für Baujahr“)
   3. *Fensterdaten*: Anzahl/Maße (bis das Aufmaß liefert), Rahmen, Verglasung, U<sub>w</sub> live
   4. *Dämmung nach GModG*: WDVS und Vorhangfassade mit allen Dämmstoffen, Plattendicke, U neu, Menge, Brandschutz; gewähltes Fenster; PDF
-- **Experte**: alle Eingaben und Tabellen wie bisher.
+- **Experte**: ebenfalls Schritt für Schritt, ein Schritt pro Abschnitt (Gebäudedaten → Fassade → Fensterdaten → Dämmung nach GModG → Zusammenfassung), mit denselben Kacheln, Zählern und Schaltern wie „Einfach“, aber mit allen Detailfeldern (Gebäudeklasse manuell, Fassadenfläche, Rahmenanteil, Unterkonstruktion) und den vollständigen Tabellen. Fenster lassen sich auch per Klick auf eine Tabellenzeile wählen.
 - Beide Ansichten nutzen dieselben Felder und denselben Rechenkern. Direktaufruf: `index.html#sanierung`.
 - Test: `node tests/sanierung-einfach.mjs [bildordner]` (Playwright, Desktop und Handy).
 

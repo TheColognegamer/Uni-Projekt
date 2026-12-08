@@ -63,10 +63,37 @@ async function lauf(name, viewport) {
   ok(pdf.includes('\\(gew\xe4hlt\\)') && pdf.includes('Gew\xe4hltes Fenster: Holz'), `${name}: gewähltes Fenster fehlt im PDF`);
   await pg.click('[data-uk=alu]'); ok((await pg.evaluate(() => window.SanierungUI.ergebnis().unterkonstruktion_vhf)) === 'alu', `${name}: Unterkonstruktion nicht umgeschaltet`);
   await shot('5-ergebnis');
-  // Expertenansicht zeigt dieselben Werte
+  // Expertenansicht: gleiche Werte, ein Schritt pro Abschnitt
   await pg.click('#wDetails');
-  ok(await pg.isVisible('#sanExperte') && await pg.inputValue('#sBaujahr') === '1955' && await pg.inputValue('#sDicke') === '38', `${name}: Expertenansicht nicht synchron`);
+  const xs = () => pg.evaluate(() => window.SanierungEinfach.zustand().xSchritt);
+  ok(await pg.isVisible('#sanExperte') && await xs() === 4 && await pg.isVisible('#sVarianten'), `${name}: „Alle Details“ öffnet nicht Schritt 4 der Expertenansicht`);
+  ok(await pg.inputValue('#sBaujahr') === '1955' && await pg.inputValue('#sDicke') === '38', `${name}: Expertenansicht nicht synchron`);
   ok(await pg.locator('#fRes tr.gewaehlt').count() === 1, `${name}: gewähltes Fenster in der Expertenansicht nicht markiert`);
+  ok(await pg.isVisible('#xUk button.active[data-uk=alu]'), `${name}: Unterkonstruktion im Schalter nicht aktiv`);
+  await pg.click('#xDots li[data-n="1"]'); ok(await xs() === 1 && await pg.isVisible('#sBaujahr') && !(await pg.isVisible('#sDicke')), `${name}: Schritt 1 zeigt nicht nur Gebäudedaten`);
+  await shot('6-experte-1');
+  await pg.click('[data-xg="1"]'); ok(await pg.inputValue('#sGeschosse') === '3', `${name}: Geschoss-Zähler ändert nichts`);
+  await pg.click('#xGk [data-gk=gk45]'); ok((await pg.evaluate(() => window.SanierungUI.ergebnis().gebaeude.gebaeudeklasse)) === 'gk45', `${name}: Gebäudeklasse manuell nicht übernommen`);
+  await pg.click('#xGk [data-gk=auto]');
+  await pg.click('#xWeiter'); ok(await xs() === 2 && await pg.locator('#xAufbau .sw-wand').count() === Object.keys(B.WANDKONSTRUKTIONEN).length, `${name}: Wandaufbau-Kacheln fehlen in Schritt 2`);
+  ok(await pg.isChecked('#xAufbau input[value=vollstein]'), `${name}: gewählte Wandart nicht markiert`);
+  await pg.click('#xAufbau label.sw-wand:has(input[value=lochstein])');
+  ok((await pg.evaluate(() => window.SanierungUI.ergebnis().wand.konstruktion)) === 'lochstein', `${name}: Wandaufbau aus Kachel nicht übernommen`);
+  await shot('7-experte-2');
+  await pg.click('#xWeiter'); ok(await xs() === 3 && await pg.isVisible('#fRes'), `${name}: Fensterdaten nicht in Schritt 3`);
+  await pg.click('#fRes tr:nth-child(2)');
+  const wahl = await pg.evaluate(() => window.SanierungUI.ergebnis().fenster.wahl);
+  ok(wahl.rahmen === 'pvc' && wahl.verglasung === 'zweifach' && await pg.isChecked('#xRahmen input[value=pvc]'), `${name}: Tabellenzeile wählt Fenster nicht (${JSON.stringify(wahl)})`);
+  await pg.click('#xRahmen label.sw-kachel:has(input[value=holzalu])'); await pg.click('#xGlas label.sw-kachel:has(input[value=dreifach])');
+  ok(await pg.locator('#fRes tr.gewaehlt').innerText().then((t) => /Holz-Alu/.test(t) && /3-fach/.test(t)), `${name}: Kachelwahl nicht in der Tabelle`);
+  await shot('8-experte-3');
+  await pg.click('#xWeiter'); await pg.click('#xWeiter');
+  ok(await xs() === 5 && await pg.isVisible('#zusammenfassung .card') && !(await pg.isVisible('#xWeiter')), `${name}: Zusammenfassung nicht als letzter Schritt`);
+  ok(/Holz-Alu, 3-fach/.test(await pg.innerText('#zusammenfassung')), `${name}: gewähltes Fenster fehlt in der Zusammenfassung`);
+  await shot('9-experte-5');
+  // zurück zur einfachen Ansicht: Werte aus der Expertenansicht übernommen
+  await pg.click('#sanModus [data-modus=einfach]');
+  ok((await pg.evaluate(() => window.SanierungEinfach.zustand().konstr)) === 'lochstein', `${name}: einfache Ansicht übernimmt Wandaufbau nicht`);
   ok(errs.length === 0, `${name}: Fehler ${errs.join(' | ')}`);
   console.log(`${name}: Vollstein 1955, 38 cm → EPS-WDVS ${Math.round(eps.d * 100)} cm, U ${eps.uNeu.toFixed(3)}; Fenster Holz 2-fach Uw ${r.fenster.gewaehlt.uwNeu.toFixed(2)}`);
 }

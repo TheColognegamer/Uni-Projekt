@@ -161,3 +161,25 @@
   .sw-step { border-radius: var(--r-l); }
 }
 .sw-big input::placeholder { color: var(--fg-3); font-weight: 500; font-size: 22px; }
+
+/* ---------- Expertenansicht als Schrittfolge (gleiche Bausteine wie „Einfach“) ---------- */
+.sw-x { max-width: 980px; }
+.x-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; align-items: start; }
+.x-grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.x-grid .sw-sub { margin-top: 20px; }
+.x-big input[type=number] { width: 150px !important; height: 56px !important; font-size: 26px !important; }
+.x-big .unit { font-size: 17px; }
+.x-unter { margin-top: 8px; }
+.x-stepper input[type=number] { width: 70px !important; height: 44px !important; border: 0 !important; background: transparent !important; text-align: center !important; font-size: 26px !important; font-weight: 700; box-shadow: none !important; -moz-appearance: textfield; }
+.x-stepper input::-webkit-outer-spin-button, .x-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.x-seg { flex-wrap: wrap; }
+.x-seg button .small { margin-left: 4px; }
+.x-tabelle { margin-top: 4px; }
+#fRes tr:not(:first-child) { cursor: pointer; transition: background .15s; }
+#fRes tr:not(:first-child):hover td { background: color-mix(in srgb, var(--fg) 4%, transparent); }
+#fRes tr.gewaehlt td { background: var(--brand-soft); font-weight: 600; }
+.x-zf { animation: rise .45s var(--ease) both; }
+.x-zf .zf { padding: 0; }
+@media (max-width: 760px) {
+  .x-grid, .x-grid3 { grid-template-columns: 1fr; }
+}

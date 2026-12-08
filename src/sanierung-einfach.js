@@ -19,7 +19,7 @@
     root.hidden = m !== 'einfach'; $('sanExperte').hidden = m === 'einfach';
     document.querySelectorAll('#sanModus button').forEach((b) => { const on = b.dataset.modus === m; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
     try { localStorage.setItem('sanModus', m); } catch { /* ohne Speicher ok */ }
-    if (m === 'einfach') { vonExperte(); zeige(schritt); }
+    if (m === 'einfach') { vonExperte(); zeige(schritt); } else xZeige(xSchritt);
   }
   document.querySelectorAll('#sanModus button').forEach((b) => b.addEventListener('click', () => ansicht(b.dataset.modus)));
 
@@ -173,23 +173,24 @@
     holzSonstige: [0, 1, 2, 3, 4].map((i) => `<rect class="ws-holz" x="6" y="${6 + i * 9}" width="44" height="8" rx="1"/>`).join(''),
   };
   const GRUPPEN = { massiv: 'Gemauert / Beton', holz: 'Holz / Fachwerk' };
-  function zAufbau() {
-    const typ = TYPISCH(Z.baujahr), d = Z.dicke / 100;
-    $('wAufbau').innerHTML = Object.entries(GRUPPEN).map(([g, titel]) => `<div class="sw-gruppe"><p>${titel}</p><div class="sw-gitter">`
+  function wandKacheln(baujahr, dickeM, konstr, name) {
+    const typ = TYPISCH(baujahr);
+    return Object.entries(GRUPPEN).map(([g, titel]) => `<div class="sw-gruppe"><p>${titel}</p><div class="sw-gitter">`
       + Object.entries(B.WANDKONSTRUKTIONEN).filter(([, v]) => v.gruppe === g).map(([k, v]) => {
         let u = null, ersatz = false;
-        try { const w = B.bestandswand(Z.baujahr, k, d); u = w.u; ersatz = w.konstruktion !== k; } catch { /* Wandstärke ungültig */ }
-        const name = v.name.replace(/:.*/, ''), zusatz = v.name.includes(':') ? v.name.replace(/^[^:]*:\s*/, '') : '';
-        return `<label class="sw-wand"><input type="radio" name="wKonstr" value="${k}"${k === Z.konstr ? ' checked' : ''}>`
+        try { const w = B.bestandswand(baujahr, k, dickeM); u = w.u; ersatz = w.konstruktion !== k; } catch { /* Eingabe ungültig */ }
+        const kurz = v.name.replace(/:.*/, ''), zusatz = v.name.includes(':') ? v.name.replace(/^[^:]*:\s*/, '') : '';
+        return `<label class="sw-wand"><input type="radio" name="${name}" value="${k}"${k === konstr ? ' checked' : ''}>`
           + `<svg viewBox="0 0 56 56" aria-hidden="true">${ICON[k] || ''}</svg>`
-          + `<span><b>${esc(name)}</b>${zusatz ? `<small>${esc(zusatz)}</small>` : ''}<small>${esc(v.laie)}</small>`
+          + `<span><b>${esc(kurz)}</b>${zusatz ? `<small>${esc(zusatz)}</small>` : ''}<small>${esc(v.laie)}</small>`
           + `<span class="meta"><span class="sw-pill">U-Wert ${u == null ? '–' : fmt(u, 2)}</span>`
-          + (typ.includes(k) ? `<span class="sw-pill typ">typisch für ${Z.baujahr}</span>` : '')
+          + (typ.includes(k) ? `<span class="sw-pill typ">typisch für ${baujahr}</span>` : '')
           + (ersatz ? '<span class="sw-pill ersatz" title="Für diese Baualtersklasse enthält die amtliche Tabelle keinen Wert; es wird ein Ersatzwert verwendet.">Ersatzwert</span>' : '')
           + '</span></span></label>';
       }).join('') + '</div></div>').join('')
       + '<p class="sw-fuss">U-Werte: amtliche Pauschalwerte nach Bekanntmachung zur Datenaufnahme im Wohngebäudebestand (2020), Tabelle 2.</p>';
   }
+  function zAufbau() { $('wAufbau').innerHTML = wandKacheln(Z.baujahr, Z.dicke / 100, Z.konstr, 'wKonstr'); }
   $('wAufbau').addEventListener('change', (e) => { if (e.target.name === 'wKonstr') setzeKonstr(e.target.value); });
 
   // ---------- 3 Fensterdaten ----------
@@ -201,8 +202,9 @@
   const RAHMEN_TXT = { pvc: 'Günstig, pflegeleicht', holz: 'Natürlich, braucht Anstrich', holzalu: 'Holz innen, Alu-Wetterschutz außen' };
   const GLAS_ICON = { zweifach: '<path d="M12 4v26M20 4v26" stroke="var(--c-facade)" stroke-width="2.5"/>', dreifach: '<path d="M9 4v26M17 4v26M25 4v26" stroke="var(--c-facade)" stroke-width="2.5"/>' };
   const GLAS_TXT = { zweifach: 'Zwei Scheiben, Ug ≈ 1,1', dreifach: 'Drei Scheiben, Ug ≈ 0,6 – heute Standard' };
-  $('wRahmen').innerHTML = Object.entries(B.RAHMEN).map(([k, v]) => `<label class="sw-kachel"><input type="radio" name="wRahmen" value="${k}"><svg viewBox="0 0 34 34" aria-hidden="true">${RAHMEN_ICON[k]}</svg><b>${esc(v.name.replace(' (Kunststoff)', ''))}${k === 'pvc' ? ' (Kunststoff)' : ''}</b><small>${RAHMEN_TXT[k]}</small></label>`).join('');
-  $('wGlas').innerHTML = Object.entries(B.VERGLASUNG).map(([k, v]) => `<label class="sw-kachel"><input type="radio" name="wGlas" value="${k}"><svg viewBox="0 0 34 34" aria-hidden="true">${GLAS_ICON[k]}</svg><b>${v.name}-Verglasung</b><small>${GLAS_TXT[k]}</small><small class="uw" data-glas="${k}"></small></label>`).join('');
+  const rahmenKacheln = (name) => Object.entries(B.RAHMEN).map(([k, v]) => `<label class="sw-kachel"><input type="radio" name="${name}" value="${k}"><svg viewBox="0 0 34 34" aria-hidden="true">${RAHMEN_ICON[k]}</svg><b>${esc(v.name.replace(' (Kunststoff)', ''))}${k === 'pvc' ? ' (Kunststoff)' : ''}</b><small>${RAHMEN_TXT[k]}</small></label>`).join('');
+  const glasKacheln = (name) => Object.entries(B.VERGLASUNG).map(([k, v]) => `<label class="sw-kachel"><input type="radio" name="${name}" value="${k}"><svg viewBox="0 0 34 34" aria-hidden="true">${GLAS_ICON[k]}</svg><b>${v.name}-Verglasung</b><small>${GLAS_TXT[k]}</small><small class="uw" data-glas="${k}"></small></label>`).join('');
+  $('wRahmen').innerHTML = rahmenKacheln('wRahmen'); $('wGlas').innerHTML = glasKacheln('wGlas');
   root.addEventListener('change', (e) => {
     if (e.target.name === 'wRahmen') { Z.rahmen = e.target.value; S.waehleFenster(Z.rahmen, Z.glas); }
     if (e.target.name === 'wGlas') { Z.glas = e.target.value; S.waehleFenster(Z.rahmen, Z.glas); }
@@ -300,7 +302,7 @@
     if (uk) { feld('sUk', uk.dataset.uk); return; }
     const geh = e.target.closest('[data-geh]');
     if (geh) { zeige(geh.dataset.geh); return; }
-    if (e.target.closest('#wDetails')) { ansicht('experte'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (e.target.closest('#wDetails')) { xSchritt = 4; ansicht('experte'); return; }
     if (e.target.closest('#wPdf')) { $('wPdfInfo').textContent = 'PDF wird erstellt …'; $('wPdfInfo').textContent = await S.pdf(); }
   });
 
@@ -312,9 +314,78 @@
     else if (schritt === 'aufbau') zAufbau();
   });
 
+  // ---------- Expertenansicht: ein Schritt pro Abschnitt ----------
+  const X = $('sanExperte');
+  let xSchritt = 1;
+  const X_N = 5;
+  function xZeige(n) {
+    xSchritt = Math.min(X_N, Math.max(1, n));
+    X.querySelectorAll('.x-step').forEach((el) => { el.hidden = +el.dataset.x !== xSchritt; });
+    X.querySelectorAll('#xDots li').forEach((li) => { const i = +li.dataset.n; li.classList.toggle('is-active', i === xSchritt); li.classList.toggle('is-done', i < xSchritt); });
+    $('xZurueck').style.visibility = xSchritt === 1 ? 'hidden' : 'visible';
+    $('xWeiter').hidden = xSchritt === X_N;
+    $('xWeiter').textContent = xSchritt === X_N - 1 ? 'Zusammenfassung' : 'Weiter';
+    xRender();
+    const top = X.getBoundingClientRect().top + window.scrollY - 80;
+    if (!X.hidden && window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
+  }
+  $('xWeiter').addEventListener('click', () => xZeige(xSchritt + 1));
+  $('xZurueck').addEventListener('click', () => xZeige(xSchritt - 1));
+  X.querySelectorAll('#xDots li').forEach((li) => li.addEventListener('click', () => { if (li.classList.contains('is-done')) xZeige(+li.dataset.n); }));
+
+  // Geschosse: Zähler um das Eingabefeld
+  X.querySelectorAll('[data-xg]').forEach((b) => b.addEventListener('click', () => {
+    const v = Math.min(40, Math.max(1, (Math.round(+$('sGeschosse').value) || 1) + +b.dataset.xg));
+    $('sGeschosse').value = v; $('sGeschosse').dispatchEvent(new Event('input', { bubbles: true }));
+  }));
+  // Gebäudeklasse und Unterkonstruktion als Schalter (die Auswahllisten bleiben als Speicher im Hintergrund)
+  $('xGk').innerHTML = `<button type="button" data-gk="auto">automatisch</button>`
+    + Object.entries(B.GEBAEUDEKLASSEN).map(([k, v]) => `<button type="button" data-gk="${k}">${v.kurz}</button>`).join('');
+  $('xGk').addEventListener('click', (e) => { const b = e.target.closest('[data-gk]'); if (b) feld('sGk', b.dataset.gk); });
+  $('xUk').innerHTML = Object.entries(B.UNTERKONSTRUKTION).map(([k, v]) => `<button type="button" data-uk="${k}">${v.name.replace('-Unterkonstruktion', '')} <span class="small">ΔU ${fmt(v.deltaU, 2)}</span></button>`).join('');
+  $('xUk').addEventListener('click', (e) => { const b = e.target.closest('[data-uk]'); if (b) feld('sUk', b.dataset.uk); });
+  // Wandaufbau als Kacheln
+  $('xAufbau').addEventListener('change', (e) => { if (e.target.name === 'xKonstr') setzeKonstr(e.target.value); });
+  // Fenster: Kacheln und Tabellenzeilen wählen das Fenster
+  $('xRahmen').innerHTML = rahmenKacheln('xRahmen'); $('xGlas').innerHTML = glasKacheln('xGlas');
+  X.addEventListener('change', (e) => {
+    if (e.target.name === 'xRahmen') { Z.rahmen = e.target.value; S.waehleFenster(Z.rahmen, Z.glas); }
+    if (e.target.name === 'xGlas') { Z.glas = e.target.value; S.waehleFenster(Z.rahmen, Z.glas); }
+  });
+  $('fRes').addEventListener('click', (e) => {
+    const tr = e.target.closest('tr'); if (!tr || tr.rowIndex === 0) return;
+    const f = (S.ergebnis() || {}).fenster; if (!f) return;
+    const o = f.optionen[tr.rowIndex - 1]; if (!o) return;
+    Z.rahmen = o.rahmen; Z.glas = o.verglasung; S.waehleFenster(o.rahmen, o.verglasung);
+  });
+
+  function xRender() {
+    if (X.hidden) return;
+    const r = S.ergebnis() || {};
+    const gkWert = $('sGk').value;
+    $('xGk').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.gk === gkWert));
+    $('xUk').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.uk === $('sUk').value));
+    if (xSchritt === 2) {
+      const k = document.querySelector('input[name=sKonstr]:checked');
+      const j = Math.round(+$('sBaujahr').value), d = +$('sDicke').value / 100;
+      $('xAufbau').innerHTML = wandKacheln(j, d, k ? k.value : Z.konstr, 'xKonstr');
+    }
+    if (xSchritt === 3) {
+      const f = r.fenster, w = f && f.wahl;
+      if (w) { Z.rahmen = w.rahmen; Z.glas = w.verglasung; }
+      X.querySelectorAll('input[name=xRahmen]').forEach((i) => { i.checked = i.value === Z.rahmen; });
+      X.querySelectorAll('input[name=xGlas]').forEach((i) => { i.checked = i.value === Z.glas; });
+      X.querySelectorAll('#xGlas .uw').forEach((el) => {
+        const o = f && f.optionen.find((x) => x.rahmen === Z.rahmen && x.verglasung === el.dataset.glas);
+        el.innerHTML = o ? `Mit diesem Rahmen: U<sub>w</sub> ${fmt(o.uwNeu)} ${o.erfuellt ? '✓' : '✗'}` : '';
+      });
+    }
+  }
+  window.addEventListener('sanierung', xRender);
+
   ansicht(lese());
   // erst nach allen Skripten: Moduswechsel und Reiter hängen an kunde.js und lca-ui.js
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', direkt); else setTimeout(direkt, 0);
   window.addEventListener('hashchange', direkt);
-  window.SanierungEinfach = { zeige, ansicht, zustand: () => ({ ...Z, schritt }) };
+  window.SanierungEinfach = { zeige, ansicht, experteSchritt: (n) => { ansicht('experte'); xZeige(n); }, zustand: () => ({ ...Z, schritt, xSchritt }) };
 })();

@@ -20,8 +20,12 @@ const probs = []; let n = 0; const ok = (c, t) => { n++; if (!c) probs.push(t); 
 const near = (a, b2, tol) => Math.abs(a - b2) <= tol;
 for (const s of S) {
   await pg.click('.tabs [data-tab=tabSanierung]');
-  await pg.fill('#sBaujahr', String(s.baujahr)); await pg.fill('#sDicke', String(s.dicke)); await pg.fill('#sGeschosse', String(s.geschosse));
-  await pg.check(`input[name=sKonstr][value=${s.wand}]`);
+  // Expertenansicht ist eine Schrittfolge: Schritt 1 Gebäudedaten, Schritt 2 Fassade (Wandaufbau als Kacheln)
+  await pg.evaluate(() => window.SanierungEinfach.experteSchritt(1));
+  await pg.fill('#sBaujahr', String(s.baujahr)); await pg.fill('#sGeschosse', String(s.geschosse));
+  await pg.evaluate(() => window.SanierungEinfach.experteSchritt(2));
+  await pg.fill('#sDicke', String(s.dicke));
+  await pg.click(`#xAufbau label.sw-wand:has(input[value=${s.wand}])`);
   const aF = s.fenster.reduce((a, f) => a + f.b * f.h, 0);
   await pg.evaluate((d) => window.dispatchEvent(new CustomEvent('flaechen', { detail: d })), { aWand: s.wandNetto, aFenster: aF, anzahl: s.fenster.length, fenster: s.fenster });
   await pg.waitForTimeout(250);

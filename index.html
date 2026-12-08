@@ -267,8 +267,7 @@
         <p class="eyebrow">Gebäudedaten · Frage 1 von 2</p>
         <h3>Wann wurde Ihr Haus gebaut?</h3>
         <p class="sw-lead">Ungefähr reicht. Das Baujahr bestimmt, wie die Wand damals gebaut wurde und wie gut sie heute dämmt.</p>
-        <div class="sw-eingabe"><span class="field sw-big"><input id="wBaujahr" type="number" min="1800" max="2030" step="1" value="1960" inputmode="numeric" aria-label="Baujahr"></span></div>
-        <div class="sw-chips" id="wBaujahrChips"></div>
+        <div class="sw-eingabe"><span class="field sw-big"><input id="wBaujahr" type="number" min="1800" max="2026" step="1" placeholder="z. B. 1960" inputmode="numeric" aria-label="Baujahr"></span></div>
         <p class="sw-info" id="wKlasse"></p>
       </section>
 
@@ -284,25 +283,32 @@
       <section class="sw-step" data-step="dicke" hidden>
         <p class="eyebrow">Fassade · Frage 1 von 2</p>
         <h3>Wie dick ist die Außenwand?</h3>
-        <p class="sw-lead">Am einfachsten an einer Fenster- oder Türlaibung messen, mit Putz.</p>
+        <p class="sw-lead">Gemessen wird die ganze Wand von innen nach außen, mit Putz. Am einfachsten an einer Fenster- oder Türlaibung.</p>
         <div class="sw-dicke">
-          <svg class="sw-mess" viewBox="0 0 220 150" aria-hidden="true">
-            <rect x="20" y="20" width="70" height="110" class="sw-m-wand"/><rect x="130" y="20" width="70" height="110" class="sw-m-wand"/>
-            <rect x="90" y="20" width="40" height="110" class="sw-m-fenster"/>
-            <path d="M20 12h70" class="sw-m-pfeil"/><path d="M20 7v10M90 7v10" class="sw-m-pfeil"/>
-            <text x="55" y="8" text-anchor="middle" class="sw-m-text">Wandstärke</text>
-            <text x="110" y="145" text-anchor="middle" class="sw-m-klein">Fenster</text>
+          <svg class="sw-mess" viewBox="0 0 330 170" role="img" aria-label="Schnitt durch die Außenwand an einem Fenster: Die Wandstärke ist die ganze Dicke der Wand von innen nach außen, mit Putz.">
+            <text x="115" y="24" text-anchor="middle" class="sw-m-klein">außen</text>
+            <text x="115" y="160" text-anchor="middle" class="sw-m-klein">innen</text>
+            <rect x="10" y="40" width="80" height="80" class="sw-m-wand"/><rect x="150" y="40" width="70" height="80" class="sw-m-wand"/>
+            <rect x="10" y="40" width="80" height="4" class="sw-m-putz"/><rect x="150" y="40" width="70" height="4" class="sw-m-putz"/>
+            <rect x="10" y="116" width="80" height="4" class="sw-m-putz"/><rect x="150" y="116" width="70" height="4" class="sw-m-putz"/>
+            <rect x="90" y="74" width="60" height="14" class="sw-m-fenster"/><path d="M96 81h48" class="sw-m-glas"/>
+            <text x="120" y="102" text-anchor="middle" class="sw-m-klein">Fenster</text>
+            <path d="M222 40h20M222 120h20" class="sw-m-hilf"/>
+            <path d="M236 40v80" class="sw-m-pfeil"/><path d="M231 40h10M231 120h10" class="sw-m-pfeil"/>
+            <path d="M236 40l-4 8h8zM236 120l-4-8h8z" class="sw-m-spitze"/>
+            <text x="248" y="76" class="sw-m-text">Wandstärke</text>
+            <text x="248" y="92" class="sw-m-klein">innen bis außen,</text>
+            <text x="248" y="105" class="sw-m-klein">mit Putz</text>
           </svg>
-          <div class="sw-eingabe"><span class="field sw-big"><input id="wDicke" type="number" min="10" max="100" step="0.5" value="36" inputmode="decimal" aria-label="Wandstärke in Zentimetern"><span class="unit">cm</span></span></div>
+          <div class="sw-eingabe"><span class="field sw-big"><input id="wDicke" type="number" min="10" max="100" step="0.5" placeholder="z. B. 36" inputmode="decimal" aria-label="Wandstärke in Zentimetern"><span class="unit">cm</span></span></div>
         </div>
-        <div class="sw-chips" id="wDickeChips"></div>
-        <p class="sw-fehler" id="wDickeFehler" hidden>Bitte eine Wandstärke zwischen 10 und 100 cm eingeben.</p>
+        <p class="sw-info" id="wDickeInfo"></p>
       </section>
 
       <section class="sw-step" data-step="aufbau" hidden>
         <p class="eyebrow">Fassade · Frage 2 von 2</p>
         <h3>Wie ist die Außenwand aufgebaut?</h3>
-        <p class="sw-lead">Wählen Sie, was am besten passt. Bei jeder Wandart steht der heutige U-Wert für Ihr Baujahr und Ihre Wandstärke. Wenn Sie unsicher sind: „Sonstige / weiß nicht“.</p>
+        <p class="sw-lead">Wählen Sie, was am besten passt. Bei jeder Wandart steht der U-Wert für Ihr Baujahr und Ihre Wandstärke. Wenn Sie unsicher sind: „Sonstige / weiß nicht“.</p>
         <div id="wAufbau" class="sw-aufbau"></div>
       </section>
 

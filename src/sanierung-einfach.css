@@ -39,12 +39,16 @@
 /* Wandstärke */
 .sw-dicke { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; margin-top: 8px; }
 .sw-dicke .sw-eingabe { margin-top: 18px; }
-.sw-mess { width: 220px; height: auto; flex: none; }
+.sw-mess { width: 330px; max-width: 100%; height: auto; flex: none; }
 .sw-m-wand { fill: color-mix(in srgb, var(--c-door) 35%, transparent); stroke: var(--c-door); stroke-width: 1.5; }
 .sw-m-fenster { fill: color-mix(in srgb, var(--c-facade) 14%, transparent); stroke: var(--c-facade); stroke-width: 1.2; }
 .sw-m-pfeil { stroke: var(--brand); stroke-width: 2; fill: none; }
-.sw-m-text { font-size: 11px; font-weight: 600; fill: var(--brand); }
-.sw-m-klein { font-size: 10px; fill: var(--fg-3); }
+.sw-m-spitze { fill: var(--brand); }
+.sw-m-hilf { stroke: var(--brand); stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
+.sw-m-putz { fill: color-mix(in srgb, var(--fg-3) 45%, var(--surface)); }
+.sw-m-glas { stroke: var(--c-facade); stroke-width: 1.5; }
+.sw-m-text { font-size: 13px; font-weight: 600; fill: var(--brand); }
+.sw-m-klein { font-size: 11px; fill: var(--fg-3); }
 
 /* Wandaufbau-Kacheln */
 .sw-aufbau { margin-top: 22px; display: grid; gap: 18px; }
@@ -154,3 +158,4 @@
   .sw-dots li:not(.is-active) span { display: none; }
   .sw-step { border-radius: var(--r-l); }
 }
+.sw-big input::placeholder { color: var(--fg-3); font-weight: 500; font-size: 22px; }

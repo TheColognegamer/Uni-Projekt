@@ -34,6 +34,9 @@
 
   // ---------- Zustand (gespiegelt aus den Feldern der Expertenansicht) ----------
   const Z = { baujahr: 1960, geschosse: 4, dicke: 36, konstr: 'lochstein', rahmen: 'pvc', glas: 'dreifach' };
+  const JMIN = 1800, JMAX = new Date().getFullYear(), DMIN = 10, DMAX = 100;
+  const gesetzt = { baujahr: false, dicke: false }; // leere Felder, bis der Nutzer selbst etwas einträgt
+  $('wBaujahr').min = JMIN; $('wBaujahr').max = JMAX;
   const SCHRITTE = ['baujahr', 'geschosse', 'dicke', 'aufbau', 'fenster', 'ergebnis'];
   const PHASE = { baujahr: 1, geschosse: 1, dicke: 2, aufbau: 2, fenster: 3, ergebnis: 4 };
   let schritt = 'baujahr';
@@ -45,7 +48,7 @@
     Z.dicke = +$('sDicke').value || Z.dicke;
     const k = document.querySelector('input[name=sKonstr]:checked'); if (k) Z.konstr = k.value;
     const f = (S.ergebnis() || {}).fenster; if (f && f.wahl) { Z.rahmen = f.wahl.rahmen; Z.glas = f.wahl.verglasung; }
-    $('wBaujahr').value = Z.baujahr; $('wDicke').value = Z.dicke;
+    $('wBaujahr').value = gesetzt.baujahr ? Z.baujahr : ''; $('wDicke').value = gesetzt.dicke ? Z.dicke : '';
     $('wGeschosse').textContent = Z.geschosse;
   }
   function setzeKonstr(key) {
@@ -63,7 +66,7 @@
     root.querySelectorAll('.sw-dots li').forEach((li) => { const i = +li.dataset.n; li.classList.toggle('is-active', i === n); li.classList.toggle('is-done', i < n); });
     const i = SCHRITTE.indexOf(s);
     $('wZurueck').style.visibility = i === 0 ? 'hidden' : 'visible';
-    $('wWeiter').hidden = s === 'ergebnis';
+    $('wWeiter').hidden = s === 'ergebnis'; $('wWeiter').disabled = false;
     $('wWeiter').textContent = s === 'fenster' ? 'Dämmung berechnen' : 'Weiter';
     ({ baujahr: zBaujahr, geschosse: zGeschosse, dicke: zDicke, aufbau: zAufbau, fenster: zFenster, ergebnis: zErgebnis })[s]();
     const fokus = { baujahr: 'wBaujahr', dicke: 'wDicke' }[s];
@@ -71,9 +74,11 @@
     const top = root.getBoundingClientRect().top + window.scrollY - 80;
     if (!root.hidden && window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
   }
+  const jahr = () => { const v = $('wBaujahr').value.trim(); return v === '' ? NaN : Math.round(+v); };
+  const dicke = () => { const v = String($('wDicke').value).trim().replace(',', '.'); return v === '' ? NaN : +v; };
   function gueltig(s) {
-    if (s === 'baujahr') { const j = Math.round(+$('wBaujahr').value); return j >= 1800 && j <= 2030; }
-    if (s === 'dicke') { const d = +String($('wDicke').value).replace(',', '.'); const ok = d >= 10 && d <= 100; $('wDickeFehler').hidden = ok; return ok; }
+    if (s === 'baujahr') { const j = jahr(); return j >= JMIN && j <= JMAX; }
+    if (s === 'dicke') { const d = dicke(); return d >= DMIN && d <= DMAX; }
     return true;
   }
   function weiter() { if (!gueltig(schritt)) return; const i = SCHRITTE.indexOf(schritt); if (i < SCHRITTE.length - 1) zeige(SCHRITTE[i + 1]); }
@@ -93,19 +98,20 @@
     '1949–1957': 'Wiederaufbau: Vollziegel, Trümmersplitt- und erste Hohlblocksteine.', '1958–1968': 'Typischer Nachkriegsbau: Hochlochziegel und Bims-Hohlblocksteine.',
     '1969–1978': 'Vor der ersten Wärmeschutzverordnung: Hochlochziegel, Bims, zweischalig.', '1979–1983': 'Erste Wärmeschutzverordnung: etwas besser gedämmte Wände.',
     '1984–1994': 'Zweite Wärmeschutzverordnung.', '1995–2001': 'Dritte Wärmeschutzverordnung.', 'ab 2002': 'Energieeinsparverordnung: Wände bereits gut gedämmt.' };
-  $('wBaujahrChips').innerHTML = [1950, 1955, 1960, 1965, 1970].map((j) => `<button type="button" data-j="${j}">${j}</button>`).join('');
-  $('wBaujahrChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $('wBaujahr').value = b.dataset.j; zBaujahrEingabe(); });
   function zBaujahrEingabe() {
-    const j = Math.round(+$('wBaujahr').value);
-    if (j >= 1800 && j <= 2030) { Z.baujahr = j; feld('sBaujahr', j); }
+    const j = jahr();
+    if (j >= JMIN && j <= JMAX) { Z.baujahr = j; gesetzt.baujahr = true; feld('sBaujahr', j); }
     zBaujahr();
   }
   $('wBaujahr').addEventListener('input', zBaujahrEingabe);
   function zBaujahr() {
-    const j = Math.round(+$('wBaujahr').value);
-    $('wBaujahrChips').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.j === j));
-    if (!(j >= 1800 && j <= 2030)) { $('wKlasse').innerHTML = 'Bitte ein Baujahr zwischen 1800 und 2030 eingeben.'; $('wWeiter').disabled = true; return; }
-    $('wWeiter').disabled = false;
+    const j = jahr(), ok = j >= JMIN && j <= JMAX;
+    $('wWeiter').disabled = !ok;
+    if (!ok) {
+      $('wKlasse').innerHTML = (Number.isFinite(j) ? '<b>Dieses Baujahr ist nicht möglich.</b> ' : '')
+        + `Hinweis: Möglich sind Baujahre von <b>${JMIN}</b> bis <b>${JMAX}</b>.`;
+      return;
+    }
     const k = B.baualtersklasse(j);
     $('wKlasse').innerHTML = `Baualtersklasse <b>${k.text}</b>. ${KLASSENTEXT[k.text] || ''}`
       + (j < 1950 || j > 1970 ? ' <br>Das Tool ist auf Bestand von 1950 bis 1970 ausgelegt, rechnet aber auch andere Baujahre.' : '');
@@ -140,18 +146,17 @@
   }
 
   // ---------- 2a Wandstärke ----------
-  const DICKEN = [[24, 'Hohlblock'], [30, ''], [36.5, '1½ Stein'], [38, ''], [49, '2 Stein']];
-  $('wDickeChips').innerHTML = DICKEN.map(([d, t]) => `<button type="button" data-d="${d}">${String(d).replace('.', ',')} cm${t ? ' · ' + t : ''}</button>`).join('');
-  $('wDickeChips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $('wDicke').value = b.dataset.d; zDickeEingabe(); });
   function zDickeEingabe() {
-    const d = +String($('wDicke').value).replace(',', '.');
-    if (d >= 10 && d <= 100) { Z.dicke = d; feld('sDicke', d); $('wDickeFehler').hidden = true; }
+    const d = dicke();
+    if (d >= DMIN && d <= DMAX) { Z.dicke = d; gesetzt.dicke = true; feld('sDicke', d); }
     zDicke();
   }
   $('wDicke').addEventListener('input', zDickeEingabe);
   function zDicke() {
-    const d = +String($('wDicke').value).replace(',', '.');
-    $('wDickeChips').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.d === d));
+    const d = dicke(), ok = d >= DMIN && d <= DMAX;
+    $('wWeiter').disabled = !ok;
+    $('wDickeInfo').innerHTML = (Number.isFinite(d) && !ok ? '<b>Diese Wandstärke ist nicht möglich.</b> ' : '')
+      + `Hinweis: Möglich sind Wandstärken von <b>${DMIN}</b> bis <b>${DMAX} cm</b>. Typisch für 1950 bis 1970 sind 24 bis 38 cm.`;
   }
 
   // ---------- 2b Wandaufbau ----------
@@ -178,7 +183,7 @@
         return `<label class="sw-wand"><input type="radio" name="wKonstr" value="${k}"${k === Z.konstr ? ' checked' : ''}>`
           + `<svg viewBox="0 0 56 56" aria-hidden="true">${ICON[k] || ''}</svg>`
           + `<span><b>${esc(name)}</b>${zusatz ? `<small>${esc(zusatz)}</small>` : ''}<small>${esc(v.laie)}</small>`
-          + `<span class="meta"><span class="sw-pill">U heute ${u == null ? '–' : fmt(u, 2)}</span>`
+          + `<span class="meta"><span class="sw-pill">U-Wert ${u == null ? '–' : fmt(u, 2)}</span>`
           + (typ.includes(k) ? `<span class="sw-pill typ">typisch für ${Z.baujahr}</span>` : '')
           + (ersatz ? '<span class="sw-pill ersatz" title="Für diese Baualtersklasse enthält die amtliche Tabelle keinen Wert; es wird ein Ersatzwert verwendet.">Ersatzwert</span>' : '')
           + '</span></span></label>';

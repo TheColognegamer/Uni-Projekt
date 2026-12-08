@@ -21,19 +21,25 @@ async function lauf(name, viewport) {
   const shot = (s) => shots && pg.screenshot({ path: `${shots}/sanierung-${name}-${s}.png`, fullPage: true });
   ok(await pg.isVisible('#sanEinfach') && !(await pg.isVisible('#sanExperte')), `${name}: einfache Ansicht nicht aktiv`);
   ok(await schritt() === 'baujahr', `${name}: Start nicht beim Baujahr`);
+  // 1 Gebäudedaten: leeres Feld, Hinweis auf den Zeitraum, Weiter erst mit gültigem Jahr
+  ok(await pg.inputValue('#wBaujahr') === '' && await pg.isDisabled('#wWeiter'), `${name}: Baujahr nicht leer oder Weiter aktiv`);
+  ok(/Möglich sind Baujahre von 1800 bis \d{4}/.test(await pg.innerText('#wKlasse')), `${name}: Hinweis Zeitraum fehlt`);
+  ok(await pg.locator('#sanEinfach .sw-chips').count() === 0, `${name}: Schnellwahl noch vorhanden`);
   await shot('1-baujahr');
-  // 1 Gebäudedaten
+  await pg.fill('#wBaujahr', '1700'); ok(await pg.isDisabled('#wWeiter') && /nicht möglich/.test(await pg.innerText('#wKlasse')), `${name}: 1700 nicht abgewiesen`);
   await pg.fill('#wBaujahr', '1955'); ok(/1949–1957/.test(await pg.innerText('#wKlasse')), `${name}: Baualtersklasse fehlt`);
   await pg.click('#wWeiter'); ok(await schritt() === 'geschosse', `${name}: Geschosse nicht erreicht`);
   for (let i = 0; i < 2; i++) await pg.click('[data-sg="-1"]'); // 4 -> 2 Geschosse
   ok(/1–3/.test(await pg.innerText('#wGk')), `${name}: Gebäudeklasse 1–3 bei 2 Geschossen erwartet`);
-  await shot('2-geschosse'); await pg.click('#wWeiter');
+  await shot('2-geschosse'); await pg.click('#wWeiter'); await shot('3a-dicke');
   // 2 Fassade
-  await pg.fill('#wDicke', '5'); await pg.click('#wWeiter');
-  ok(await schritt() === 'dicke' && await pg.isVisible('#wDickeFehler'), `${name}: ungültige Wandstärke nicht abgefangen`);
+  ok(await pg.inputValue('#wDicke') === '' && await pg.isDisabled('#wWeiter') && /10 bis 100 cm/.test(await pg.innerText('#wDickeInfo')), `${name}: Wandstärke nicht leer oder Hinweis fehlt`);
+  await pg.fill('#wDicke', '5');
+  ok(await schritt() === 'dicke' && await pg.isDisabled('#wWeiter') && /nicht möglich/.test(await pg.innerText('#wDickeInfo')), `${name}: ungültige Wandstärke nicht abgefangen`);
   await pg.fill('#wDicke', '38'); await pg.click('#wWeiter');
   ok(await schritt() === 'aufbau', `${name}: Wandaufbau nicht erreicht`);
   ok(await pg.locator('.sw-wand').count() === Object.keys(B.WANDKONSTRUKTIONEN).length, `${name}: nicht alle Wandarten`);
+  ok(/U-Wert 1,50/.test(await pg.innerText('label.sw-wand:has(input[value=vollstein])')) && !/U heute/.test(await pg.innerText('#wAufbau')), `${name}: Beschriftung „U-Wert“ fehlt`);
   await pg.click('label.sw-wand:has(input[value=vollstein])'); await shot('3-aufbau'); await pg.click('#wWeiter');
   // 3 Fensterdaten
   await pg.click('label.sw-kachel:has(input[value=holz])'); await pg.click('label.sw-kachel:has(input[value=zweifach])');

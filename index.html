@@ -266,7 +266,7 @@
       <section class="sw-step" data-step="baujahr">
         <p class="eyebrow">Gebäudedaten · Frage 1 von 2</p>
         <h3>Wann wurde Ihr Haus gebaut?</h3>
-        <p class="sw-lead">Ungefähr reicht. Das Baujahr bestimmt, wie die Wand damals gebaut wurde und wie gut sie heute dämmt.</p>
+        <p class="sw-lead">Das Baujahr bestimmt, wie die Wand damals gebaut wurde und wie gut sie heute dämmt.</p>
         <div class="sw-eingabe"><span class="field sw-big"><input id="wBaujahr" type="number" min="1800" max="2026" step="1" placeholder="z. B. 1960" inputmode="numeric" aria-label="Baujahr"></span></div>
         <p class="sw-info" id="wKlasse"></p>
       </section>
@@ -283,14 +283,12 @@
       <section class="sw-step" data-step="dicke" hidden>
         <p class="eyebrow">Fassade · Frage 1 von 2</p>
         <h3>Wie dick ist die Außenwand?</h3>
-        <p class="sw-lead">Gemessen wird die ganze Wand von innen nach außen, mit Putz. Am einfachsten an einer Fenster- oder Türlaibung.</p>
+        <p class="sw-lead">Gemessen wird die ganze Wand von innen nach außen, ohne Putz. Am einfachsten an einer Fenster- oder Türlaibung.</p>
         <div class="sw-dicke">
-          <svg class="sw-mess" viewBox="0 0 330 170" role="img" aria-label="Schnitt durch die Außenwand an einem Fenster: Die Wandstärke ist die ganze Dicke der Wand von innen nach außen, mit Putz.">
+          <svg class="sw-mess" viewBox="0 0 330 170" role="img" aria-label="Schnitt durch die Außenwand an einem Fenster: Die Wandstärke ist die ganze Dicke der Wand von innen nach außen, ohne Putz.">
             <text x="115" y="24" text-anchor="middle" class="sw-m-klein">außen</text>
             <text x="115" y="160" text-anchor="middle" class="sw-m-klein">innen</text>
             <rect x="10" y="40" width="80" height="80" class="sw-m-wand"/><rect x="150" y="40" width="70" height="80" class="sw-m-wand"/>
-            <rect x="10" y="40" width="80" height="4" class="sw-m-putz"/><rect x="150" y="40" width="70" height="4" class="sw-m-putz"/>
-            <rect x="10" y="116" width="80" height="4" class="sw-m-putz"/><rect x="150" y="116" width="70" height="4" class="sw-m-putz"/>
             <rect x="90" y="74" width="60" height="14" class="sw-m-fenster"/><path d="M96 81h48" class="sw-m-glas"/>
             <text x="120" y="102" text-anchor="middle" class="sw-m-klein">Fenster</text>
             <path d="M222 40h20M222 120h20" class="sw-m-hilf"/>
@@ -298,7 +296,7 @@
             <path d="M236 40l-4 8h8zM236 120l-4-8h8z" class="sw-m-spitze"/>
             <text x="248" y="76" class="sw-m-text">Wandstärke</text>
             <text x="248" y="92" class="sw-m-klein">innen bis außen,</text>
-            <text x="248" y="105" class="sw-m-klein">mit Putz</text>
+            <text x="248" y="105" class="sw-m-klein">ohne Putz</text>
           </svg>
           <div class="sw-eingabe"><span class="field sw-big"><input id="wDicke" type="number" min="10" max="100" step="0.5" placeholder="z. B. 36" inputmode="decimal" aria-label="Wandstärke in Zentimetern"><span class="unit">cm</span></span></div>
         </div>
@@ -342,7 +340,7 @@
         <p class="small" id="sKlasse"></p>
         <p class="form-label">Wie ist die Außenwand gebaut?</p>
         <div id="sKonstr" class="choices"></div>
-        <div class="form-row"><label for="sDicke">Wandstärke <span class="small">an der Fenster- oder Türlaibung messen, inkl. Putz</span></label><span class="field"><input id="sDicke" type="number" step="1" min="10" max="100" value="36"><span class="unit">cm</span></span></div>
+        <div class="form-row"><label for="sDicke">Wandstärke <span class="small">an der Fenster- oder Türlaibung messen, ohne Putz</span></label><span class="field"><input id="sDicke" type="number" step="1" min="10" max="100" value="36"><span class="unit">cm</span></span></div>
         <p class="small" id="sBestand"></p>
         <div class="form-row"><label for="sGeschosse">Geschosse über Gelände (inkl. EG)</label><span class="field"><input id="sGeschosse" type="number" step="1" min="1" max="40" value="4"></span></div>
         <div class="form-row"><label for="sGk">Gebäudeklasse</label><select id="sGk"><option value="auto">automatisch aus Geschossen</option></select></div>

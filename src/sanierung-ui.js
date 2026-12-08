@@ -107,7 +107,7 @@
     const L = [];
     L.push('FASSADENSANIERUNG – ZUSAMMENFASSUNG (Leistungsphase 2, Grobabschätzung)');
     const w = o._wandtext, g = o._gk;
-    L.push(`Gebäude: Baujahr ${w.baujahr} (${w.klasse}), ${B.WANDKONSTRUKTIONEN[w.konstruktion].name}, ${fmt(w.gesamtDicke * 100, 0)} cm, ${g.geschosse} Geschosse → ${g.name}`);
+    L.push(`Gebäude: Baujahr ${w.baujahr} (${w.klasse}), ${B.WANDKONSTRUKTIONEN[w.konstruktion].name}, Wandstärke ${fmt(w.gesamtDicke * 100, w.gesamtDicke * 100 % 1 ? 1 : 0)} cm, ${g.geschosse} Geschosse → ${g.name}`);
     L.push(`Wand heute U = ${fmt(w.u, 1)} → Ziel U ≤ ${fmt(B.ANFORDERUNG.aussenwand.uMax)} W/(m²K) (GModG Anlage 7)`);
     L.push(`Flächen (${o.flaechen.quelle === 'annahme' ? 'Annahme' : 'Aufmaß'}): Wand netto ${fmt(o.bezugsflaeche_m2)} m², ${o.fenster ? o.fenster.anzahl : 0} Fenster ${o.fenster ? fmt(o.fenster.flaeche) : '0'} m²`);
     L.push('', 'ZULÄSSIGE DÄMMVARIANTEN');
@@ -115,6 +115,8 @@
     const nz = o.varianten.filter((x) => !x.brandschutz.zulaessig);
     if (nz.length) L.push('Nicht zulässig: ' + nz.map((x) => `${B.SYSTEME[x.system].name} ${B.DAEMMSTOFFE[x.daemmstoff].name}`).join(', '));
     if (o.fenster) {
+      const gw = o.fenster.gewaehlt;
+      if (gw) L.push('', `GEWÄHLTES FENSTER: ${B.RAHMEN[gw.rahmen].name}, ${B.VERGLASUNG[gw.verglasung].name} – Uw = ${fmt(gw.uwNeu)} (${gw.erfuellt ? 'zulässig' : 'nicht zulässig'})`);
       L.push('', 'ZULÄSSIGE FENSTER (Uw ≤ 1,3)');
       o.fenster.optionen.filter((f) => f.erfuellt).sort((a, b) => a.uwNeu - b.uwNeu).forEach((f) => L.push(`- ${B.RAHMEN[f.rahmen].name}, ${B.VERGLASUNG[f.verglasung].name}: Uw = ${fmt(f.uwNeu)}`));
     }
@@ -143,7 +145,8 @@
         <div class="kpi"><span>U-Wert Wand heute → Ziel</span><b>${fmt(w.u, 1)} → ≤ ${fmt(B.ANFORDERUNG.aussenwand.uMax)}</b><span>W/(m²K), GModG Anlage 7</span></div>
         <div class="kpi"><span>Gebäudeklasse</span><b>${g.kurz}</b><span>${g.geschosse} Geschosse${g.manuell ? ' (manuell)' : ', ca. ' + fmt(g.hoehe, 1) + ' m'}</span></div>
         <div class="kpi"><span>Wand netto ${o.flaechen.quelle === 'annahme' ? '(Annahme)' : '(Aufmaß)'}</span><b>${fmt(o.bezugsflaeche_m2, 0)} m²</b><span>Bezugsfläche Dämmung</span></div>
-        <div class="kpi"><span>Fenster</span><b>${o.fenster ? o.fenster.anzahl + ' Stk.' : '–'}</b><span>${o.fenster ? fmt(o.fenster.flaeche, 1) + ' m²' : ''}</span></div>
+        <div class="kpi"><span>Wandstärke</span><b>${fmt(w.gesamtDicke * 100, w.gesamtDicke * 100 % 1 ? 1 : 0)} cm</b><span>Bestandswand, ohne Putz</span></div>
+        <div class="kpi"><span>Gewähltes Fenster</span><b>${o.fenster && o.fenster.gewaehlt ? B.RAHMEN[o.fenster.gewaehlt.rahmen].name.replace(' (Kunststoff)', '') + ', ' + B.VERGLASUNG[o.fenster.gewaehlt.verglasung].name : '–'}</b><span>${o.fenster ? (o.fenster.gewaehlt ? 'U<sub>w</sub> ' + fmt(o.fenster.gewaehlt.uwNeu) + ' · ' : '') + o.fenster.anzahl + ' Stk., ' + fmt(o.fenster.flaeche, 1) + ' m²' : ''}</span></div>
       </div>
       <div class="small">Wand: ${esc(B.WANDKONSTRUKTIONEN[w.konstruktion].name)}, ${fmt(w.gesamtDicke * 100, 0)} cm</div>
       <div class="grid2">
@@ -156,7 +159,7 @@
         </div>
         <div><h3>Zulässige Fenster (U<sub>w</sub> ≤ 1,3)</h3>
           ${o.fenster ? `<table><tr><td><b>Rahmen</b></td><td><b>Verglasung</b></td><td><b>U<sub>w</sub></b></td></tr>
-          ${fz.map((f) => `<tr><td>${B.RAHMEN[f.rahmen].name}</td><td>${B.VERGLASUNG[f.verglasung].name}</td><td>${fmt(f.uwNeu)}</td></tr>`).join('')}</table>
+          ${fz.map((f) => `<tr${f === o.fenster.gewaehlt ? ' class="gewaehlt"' : ''}><td>${B.RAHMEN[f.rahmen].name}${f === o.fenster.gewaehlt ? ' <span class="tag">gewählt</span>' : ''}</td><td>${B.VERGLASUNG[f.verglasung].name}</td><td>${fmt(f.uwNeu)}</td></tr>`).join('')}</table>
           ${fnz.length ? `<p class="small">Nicht zulässig: ${fnz.map((f) => `${B.RAHMEN[f.rahmen].name} ${B.VERGLASUNG[f.verglasung].name}`).join(', ')}.</p>` : ''}` : '<p class="small">Keine Fenster angegeben.</p>'}
         </div>
       </div>

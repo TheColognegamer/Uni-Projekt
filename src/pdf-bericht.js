@@ -100,7 +100,7 @@
     const kon = B.WANDKONSTRUKTIONEN[w.konstruktion];
     tabelle([{ t: 'Merkmal', w: 1.3 }, { t: 'Wert', w: 3 }], [
       ['Baujahr / Baualtersklasse', `${w.baujahr} / ${w.baualtersklasse}`],
-      ['Außenwand', `${kon ? kon.name : w.konstruktion}, ${fmt(w.gesamtDicke_m * 100, 0)} cm`],
+      ['Außenwand', `${kon ? kon.name : w.konstruktion}, Wandstärke ${fmt(w.gesamtDicke_m * 100, w.gesamtDicke_m * 100 % 1 ? 1 : 0)} cm (ohne Putz)`],
       ['U-Wert Außenwand heute', `${fmt(w.u, 2)} W/(m²K) – Pauschalwert nach ${w.quelle}`],
       ['Geschosse / Gebäudeklasse', `${g.geschosse || '–'} Geschosse, ${g.manuell ? 'manuell gewählt' : 'Fußboden oberstes Geschoss ca. ' + fmt(g.hoeheOberstesGeschoss_m, 1) + ' m'} → ${gk.name || '–'}`],
       ['Flächen', `Wand netto ${fmt(r.bezugsflaeche_m2)} m²; ${r.fenster ? r.fenster.anzahl + ' Fenster, ' + fmt(r.fenster.flaeche) + ' m²' : 'keine Fenster'} (${r.flaechen && r.flaechen.quelle === 'aufmass' ? 'aus dem Foto-Aufmaß' : 'Annahme'})`],
@@ -133,11 +133,14 @@
     // ---------- 4 Fenster ----------
     titel('4  Mögliche Fenster');
     if (r.fenster) {
-      const o0 = r.fenster.optionen[0];
+      const o0 = r.fenster.optionen[0], wahl = r.fenster.wahl;
+      const istWahl = (f) => !!wahl && f.rahmen === wahl.rahmen && f.verglasung === wahl.verglasung;
+      const gw = r.fenster.optionen.find(istWahl);
+      if (gw) absatz(`Gewähltes Fenster: ${B.RAHMEN[gw.rahmen].name}, ${B.VERGLASUNG[gw.verglasung].name}-Verglasung – Uw = ${fmt(gw.uwNeu)} W/(m²K), ${gw.erfuellt ? 'zulässig nach GModG' : 'nicht zulässig nach GModG'}.`, { bold: true });
       tabelle([{ t: 'Rahmen', w: 1.6 }, { t: 'Verglasung', w: 1 }, { t: 'Uw W/(m²K)', w: 1, align: 'right' }, { t: 'GModG (Uw ≤ 1,3)', w: 1.4 }],
         [...r.fenster.optionen].sort((a, b) => a.uwNeu - b.uwNeu).map((f) => ({
-          zellen: [B.RAHMEN[f.rahmen].name, B.VERGLASUNG[f.verglasung].name, fmt(f.uwNeu), f.erfuellt ? 'zulässig' : 'nicht zulässig'],
-          color: f.erfuellt ? undefined : GRAU, farben: { 3: f.erfuellt ? GRUEN : ROT },
+          zellen: [B.RAHMEN[f.rahmen].name + (istWahl(f) ? '  (gewählt)' : ''), B.VERGLASUNG[f.verglasung].name, fmt(f.uwNeu), f.erfuellt ? 'zulässig' : 'nicht zulässig'],
+          color: f.erfuellt ? undefined : GRAU, farben: { 3: f.erfuellt ? GRUEN : ROT }, bold: istWahl(f), fill: istWahl(f) ? HELL : undefined,
         })), { size: 9 });
       absatz(`${r.fenster.anzahl} Fenster mit zusammen ${fmt(r.fenster.flaeche)} m² (Glas ${fmt(o0.flaecheGlas)} m², Rahmen ${fmt(o0.flaecheRahmen)} m², Rahmenanteil ${fmt(r.fenster.rahmenanteil * 100, 0)} %). Uw nach DIN EN ISO 10077-1; zulässig nur, wenn jedes einzelne Fenster den Höchstwert einhält.`, { size: 8, color: GRAU });
     } else absatz('Keine Fenster angegeben.');

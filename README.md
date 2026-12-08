@@ -62,7 +62,7 @@ Panel „4 · Sanierung“ und „5 · Fenstertausch“ (Code: `src/bauphysik.js
 Oben rechts im Reiter „Sanierung“ wird zwischen **Einfach** und **Experte** umgeschaltet (wird im Browser gemerkt).
 - **Einfach** (`src/sanierung-einfach.js`, `src/sanierung-einfach.css`): eine Frage pro Schritt.
   1. *Gebäudedaten*: Baujahr (ein Feld, Hinweis auf den möglichen Zeitraum, danach Baualtersklasse) → Geschosse (mit Gebäudeklasse)
-  2. *Fassade*: Wandstärke in cm (ein Feld, Skizze der ganzen Wanddicke) → Wandaufbau (Kacheln mit Querschnitt, U-Wert und „typisch für Baujahr“)
+  2. *Fassade*: Wandstärke in cm (ein Feld, Skizze der ganzen Wanddicke, Putz vernachlässigt) → Wandaufbau (Kacheln mit Querschnitt, U-Wert und „typisch für Baujahr“)
   3. *Fensterdaten*: Anzahl/Maße (bis das Aufmaß liefert), Rahmen, Verglasung, U<sub>w</sub> live
   4. *Dämmung nach GModG*: WDVS und Vorhangfassade mit allen Dämmstoffen, Plattendicke, U neu, Menge, Brandschutz; gewähltes Fenster; PDF
 - **Experte**: alle Eingaben und Tabellen wie bisher.

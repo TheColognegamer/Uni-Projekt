@@ -265,13 +265,14 @@
     const kon = B.WANDKONSTRUKTIONEN[r.wand.konstruktion];
     const hinweise = [...new Set([...(r.wand.hinweise || []), ...r.varianten.flatMap((x) => x.warnungen)])];
     el.innerHTML = `<div class="sw-kopf"><p class="eyebrow">Dämmung nach GModG</p><h3>Das braucht Ihre Fassade</h3>
-        <p class="sw-lead">Baujahr ${r.wand.baujahr}, ${esc(kon.name.replace(/:.*/, ''))}, ${fmt(r.wand.gesamtDicke_m * 100, 0)} cm, ${r.gebaeude.geschosse} Geschosse.
+        <p class="sw-lead">Baujahr ${r.wand.baujahr}, ${esc(kon.name.replace(/:.*/, ''))}, Wandstärke ${fmt(r.wand.gesamtDicke_m * 100, r.wand.gesamtDicke_m * 100 % 1 ? 1 : 0)} cm, ${r.gebaeude.geschosse} Geschosse.
         Ziel nach GModG Anlage 7: Außenwand U ≤ 0,24, Fenster U<sub>w</sub> ≤ 1,3 W/(m²K).</p></div>
       <div class="sw-kpis">
-        <div class="sw-kpi"><span>U-Wert Wand</span><b>${fmt(r.wand.u, 1)}<span class="pfeil">→</span><span class="gut">≤ 0,24</span></b></div>
-        <div class="sw-kpi"><span>Dämmplatten (zulässig)</span><b>${zul.length ? (dMin === dMax ? cm(dMin) : cm(dMin) + '–' + cm(dMax)) + ' cm' : '–'}</b></div>
-        <div class="sw-kpi"><span>Gebäudeklasse</span><b>${gk.kurz}</b></div>
-        <div class="sw-kpi"><span>Fenster</span><b>${g ? 'U<sub>w</sub> ' + fmt(g.uwNeu) : '–'}</b></div>
+        <div class="sw-kpi"><span>Wandstärke</span><b>${fmt(r.wand.gesamtDicke_m * 100, r.wand.gesamtDicke_m * 100 % 1 ? 1 : 0)} cm</b><span>${esc(kon.name.replace(/:.*/, ''))}</span></div>
+        <div class="sw-kpi"><span>U-Wert Wand</span><b>${fmt(r.wand.u, 1)}<span class="pfeil">→</span><span class="gut">≤ 0,24</span></b><span>heute → nach Sanierung</span></div>
+        <div class="sw-kpi"><span>Dämmplatten (zulässig)</span><b>${zul.length ? (dMin === dMax ? cm(dMin) : cm(dMin) + '–' + cm(dMax)) + ' cm' : '–'}</b><span>${zul.length} von ${r.varianten.length} Varianten</span></div>
+        <div class="sw-kpi"><span>Gebäudeklasse</span><b>${gk.kurz}</b><span>${r.gebaeude.geschosse} Geschosse</span></div>
+        <div class="sw-kpi sw-kpi-breit"><span>Gewähltes Fenster</span><b>${g ? esc(B.RAHMEN[g.rahmen].name.replace(' (Kunststoff)', '')) + ', ' + B.VERGLASUNG[g.verglasung].name : '–'}</b><span>${g ? 'U<sub>w</sub> ' + fmt(g.uwNeu) + ' W/(m²K) · ' + (g.erfuellt ? 'zulässig' : 'nicht zulässig') : 'keine Fenster angegeben'}</span></div>
       </div>
       <p class="sw-abschnitt">Dämmsysteme und Dämmstoffe (${zul.length} von ${r.varianten.length} zulässig)</p>
       <div class="sw-systeme">${systemKarte(r, 'wdvs')}${systemKarte(r, 'vhf')}</div>

@@ -55,6 +55,12 @@ async function lauf(name, viewport) {
   ok(r.fenster.wahl.rahmen === 'holz' && r.fenster.wahl.verglasung === 'zweifach', `${name}: Fensterwahl nicht übernommen`);
   const txt = await pg.innerText('#wErgebnis');
   ok(/14 cm/.test(txt) && /Ihre Wahl: Holz, 2-fach/.test(txt), `${name}: Plattendicke oder Fensterwahl fehlt im Ergebnis`);
+  const kpis = await pg.innerText('#wErgebnis .sw-kpis');
+  ok(/Wandstärke\s*38 cm/.test(kpis) && /Gewähltes Fenster\s*Holz, 2-fach/.test(kpis), `${name}: Kennzahlen Wandstärke/Fenster fehlen (${kpis.replace(/\s+/g, ' ')})`);
+  ok(!/mit Putz|inkl. Putz/.test(await pg.innerText('.sw-step[data-step=dicke]', { timeout: 1000 }).catch(() => '')), `${name}: Putz noch erwähnt`);
+  ok(!/Ungefähr reicht/.test(await pg.innerText('.sw-step[data-step=baujahr]')), `${name}: „Ungefähr reicht“ noch da`);
+  const pdf = Buffer.from(await pg.evaluate(() => Array.from(window.PdfBericht.erzeugen(window.SanierungUI.ergebnis())))).toString('latin1');
+  ok(pdf.includes('\\(gew\xe4hlt\\)') && pdf.includes('Gew\xe4hltes Fenster: Holz'), `${name}: gewähltes Fenster fehlt im PDF`);
   await pg.click('[data-uk=alu]'); ok((await pg.evaluate(() => window.SanierungUI.ergebnis().unterkonstruktion_vhf)) === 'alu', `${name}: Unterkonstruktion nicht umgeschaltet`);
   await shot('5-ergebnis');
   // Expertenansicht zeigt dieselben Werte

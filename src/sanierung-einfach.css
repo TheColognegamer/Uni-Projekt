@@ -45,7 +45,6 @@
 .sw-m-pfeil { stroke: var(--brand); stroke-width: 2; fill: none; }
 .sw-m-spitze { fill: var(--brand); }
 .sw-m-hilf { stroke: var(--brand); stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
-.sw-m-putz { fill: color-mix(in srgb, var(--fg-3) 45%, var(--surface)); }
 .sw-m-glas { stroke: var(--c-facade); stroke-width: 1.5; }
 .sw-m-text { font-size: 13px; font-weight: 600; fill: var(--brand); }
 .sw-m-klein { font-size: 11px; fill: var(--fg-3); }
@@ -104,9 +103,11 @@
 
 /* Ergebnis */
 .sw-kopf h3 { margin-top: 6px; }
-.sw-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
+.sw-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
 .sw-kpi { background: var(--surface-2); border-radius: var(--r-m); padding: 12px 14px; min-width: 0; }
 .sw-kpi > span { display: block; font-size: 12.5px; color: var(--fg-3); }
+.sw-kpi > span + b + span { margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sw-kpi-breit { grid-column: span 2; }
 .sw-kpi b { display: block; margin-top: 2px; font-size: 21px; white-space: nowrap; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .sw-kpi b .pfeil { color: var(--fg-3); font-weight: 500; margin: 0 4px; }
 .sw-kpi b .gut { color: var(--ok); }
@@ -149,6 +150,7 @@
 
 @media (max-width: 760px) {
   .sw-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sw-kpi b { white-space: normal; font-size: 19px; }
   .sw-systeme, .sw-fenster-erg { grid-template-columns: 1fr; }
   .sw-kacheln.sw-3 { grid-template-columns: 1fr; }
   .sw-nav .btn { flex: 1; min-width: 0; }

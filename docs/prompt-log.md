@@ -240,3 +240,8 @@ Es müssen **nicht alle** Prompts erfasst werden – nur repräsentative und fü
 - **Prompt (Kurzfassung):** „Nur ein Feld für das Baujahr, unten als Hinweis die mögliche Zeitspanne; nach der Eingabe den Text mit Baualtersklasse. Bei Fassade nur ein Feld für die cm, Auswahl weglassen; in der Abbildung ist die Wandstärke die gesamte Wand. ‚U heute‘ einfach ‚U-Wert‘ nennen.“
 - **KI-Ergebnis:** Baujahr- und Wandstärkefeld starten leer, „Weiter“ erst bei gültigem Wert; Hinweis „Möglich sind Baujahre von 1800 bis <aktuelles Jahr>“ bzw. „10 bis 100 cm“, ungültige Werte werden benannt. Schnellwahl entfernt. Neue Skizze: Schnitt durch die Wand an der Fensterlaibung, Maßpfeil über die ganze Wanddicke (innen bis außen, mit Putz). Kacheln zeigen „U-Wert“.
 - **Prüfung:** `tests/sanierung-einfach.mjs` erweitert, 48 Prüfungen auf Desktop und Handy bestanden.
+
+### P-15 · Ergebnis mit Wandstärke und gewähltem Fenster, Putz vernachlässigt · 08.12.2026 · Moritz
+- **Prompt (Kurzfassung):** „Bei Baujahr ‚Ungefähr reicht‘ weg. Füge noch die Wandstärke hinzu und welches Fenster gewählt werden soll.“ – „Und vernachlässige den Putz!“
+- **KI-Ergebnis:** „Ungefähr reicht“ entfernt. Ergebnis „Dämmung nach GModG“ mit Kennzahlen Wandstärke und gewähltes Fenster (Rahmen, Verglasung, Uw, zulässig); gewähltes Fenster auch in der Zusammenfassung der Expertenansicht, im Text zum Kopieren und im PDF (eigene Zeile, Tabellenzeile markiert). Wandstärke überall „ohne Putz“ (Fragetext, Skizze ohne Putzschichten, Expertenfeld, PDF). Rechnung unverändert: Der Bestand-U-Wert ist ein Pauschalwert, der Putz geht dort nicht gesondert ein.
+- **Prüfung:** `tests/sanierung-einfach.mjs` 56 Prüfungen bestanden (u. a. Kennzahlen, PDF-Inhalt, kein „mit Putz“).

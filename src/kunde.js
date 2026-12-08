@@ -20,7 +20,7 @@
   $('modeBtn').addEventListener('click', () => modus(!document.body.classList.contains('experte')));
 
   // ---------- Zustand ----------
-  const Q = { baujahr: 1960, geschosse: 3, wand: 'mauerwerk', breite: null };
+  const Q = { baujahr: 1960, geschosse: 3, wand: 'mauerwerk', breite: null, dicke: null };
   let schritt = 'start', gesehenBusy = false, breitePflicht = false, ki = true;
 
   // Ohne KI-Schlüssel (oder ohne Server) läuft die App im Demo-Modus: nur das Beispielhaus lässt sich auswerten.
@@ -94,10 +94,13 @@
   window.KundeUI = { vorschau };
 
   function pruefeFormular() {
-    const ok = Q.baujahr >= 1800 && Q.baujahr <= 2030 && Q.geschosse >= 1 && (!breitePflicht || Q.breite > 0);
+    const dickeOk = Q.dicke >= 10 && Q.dicke <= 100; // Pflichtangabe: Wandstärke ohne Putz
+    $('kDickeFehler').hidden = dickeOk || $('kDicke').value.trim() === '';
+    const ok = Q.baujahr >= 1800 && Q.baujahr <= 2030 && Q.geschosse >= 1 && dickeOk && (!breitePflicht || Q.breite > 0);
     $('kWeiter').disabled = !ok;
   }
   $('kBaujahr').addEventListener('input', () => { Q.baujahr = parseInt($('kBaujahr').value, 10) || 0; pruefeFormular(); });
+  $('kDicke').addEventListener('input', () => { const v = parseFloat(String($('kDicke').value).replace(',', '.')); Q.dicke = Number.isFinite(v) ? v : null; pruefeFormular(); });
   $('kBreite').addEventListener('input', () => { const v = parseFloat($('kBreite').value.replace(',', '.')); Q.breite = v > 0 ? v : null; pruefeFormular(); });
   root.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => {
     Q.geschosse = Math.max(1, Math.min(12, Q.geschosse + (+b.dataset.g))); $('kGeschosse').textContent = Q.geschosse; pruefeFormular();
@@ -123,7 +126,7 @@
     r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
     // Gebäude
     const w = wandEingabe();
-    feld('sBaujahr', Q.baujahr); feld('sDicke', w.cm); feld('sGeschosse', Q.geschosse);
+    feld('sBaujahr', Q.baujahr); feld('sDicke', Q.dicke || w.cm); feld('sGeschosse', Q.geschosse);
     const k = document.querySelector(`input[name=sKonstr][value=${w.key}]`);
     k.checked = true; k.dispatchEvent(new Event('change', { bubbles: true }));
     return window.KostenUI.ergebnis();
@@ -187,7 +190,7 @@
     const wand = { mauerwerk: 'Mauerwerk', zweischalig: 'zweischaliges Mauerwerk', holz: 'Holz oder Fachwerk' }[Q.wand] || 'Mauerwerk';
     $('kErgebnis').innerHTML = `
       <div class="k-kopf"><h2>Unsere Empfehlung für Ihr Haus</h2>
-        <p>Für ${num(san.bezugsflaeche_m2)} m² Außenwand, Baujahr ${Q.baujahr}, ${Q.geschosse} Geschosse, ${wand}. Fenster sind nicht enthalten.</p></div>
+        <p>Für ${num(san.bezugsflaeche_m2)} m² Außenwand, Baujahr ${Q.baujahr}, ${Q.geschosse} Geschosse, ${wand}, Wandstärke ${num(Q.dicke, Q.dicke % 1 ? 1 : 0)} cm. Fenster sind nicht enthalten.</p></div>
       <div class="k-cards">${karten(e)}</div>
       <p class="k-fuss">${fuss}</p>
       <div class="k-aktionen"><button type="button" class="btn" id="kAendern">Angaben ändern</button><button type="button" class="btn" id="kNeu">Neues Foto</button><button type="button" class="btn btn-quiet" id="kDetails">Alle Zahlen ansehen</button></div>`;

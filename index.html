@@ -85,7 +85,7 @@
         <div class="k-feld">
           <label for="kBaujahr">Baujahr</label>
           <span class="field"><input id="kBaujahr" type="number" min="1800" max="2030" step="1" value="1960" inputmode="numeric"></span>
-          <p class="k-klein">Ungefähr reicht.</p>
+          <p class="k-klein">Möglich sind Baujahre von 1800 bis 2030.</p>
         </div>
         <div class="k-feld">
           <label>Stockwerke</label>
@@ -99,6 +99,12 @@
             <label><input type="radio" name="kWand" value="zweischalig"><span><b>Zweischalig</b><small>Klinker oder Verblender außen.</small></span></label>
             <label><input type="radio" name="kWand" value="holz"><span><b>Holz oder Fachwerk</b><small>Sichtbares Holzgerüst oder Holzbau.</small></span></label>
           </div>
+        </div>
+        <div class="k-feld">
+          <label for="kDicke">Wandstärke <span class="k-opt">ohne Putz</span></label>
+          <span class="field"><input id="kDicke" type="number" min="10" max="100" step="0.5" placeholder="z. B. 36" inputmode="decimal" required aria-describedby="kDickeHinweis"><span class="unit">cm</span></span>
+          <p class="k-klein" id="kDickeHinweis">An einer Fenster- oder Türlaibung von innen nach außen messen. Möglich sind 10 bis 100 cm.</p>
+          <p class="k-pflicht" id="kDickeFehler" hidden>Diese Wandstärke ist nicht möglich. Bitte 10 bis 100 cm eingeben.</p>
         </div>
         <div class="k-feld">
           <label for="kBreite">Breite der Hauswand <span class="k-opt">optional</span></label>

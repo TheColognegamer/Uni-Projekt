@@ -21,6 +21,10 @@ async function lauf(name, viewport, mobil) {
   ok(await pg.$eval('#kPreview', (c) => c.width > 100), `${name}: Vorschau leer`);
   ok(!(await sichtbar(pg, '#kBreitePflicht')), `${name}: Breite fälschlich Pflicht`);
   await pg.fill('#kBaujahr', '1956'); await pg.click('[data-g="1"]'); await pg.click('[data-g="-1"]');
+  // Wandstärke ist Pflicht: ohne Angabe bleibt „Empfehlung anzeigen“ gesperrt
+  ok(await pg.isDisabled('#kWeiter'), `${name}: Weiter ohne Wandstärke möglich`);
+  await pg.fill('#kDicke', '5'); ok(await pg.isDisabled('#kWeiter') && await pg.isVisible('#kDickeFehler'), `${name}: ungültige Wandstärke nicht abgefangen`);
+  await pg.fill('#kDicke', '36.5'); ok(!(await pg.isDisabled('#kWeiter')), `${name}: Weiter trotz Wandstärke gesperrt`);
   if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-2-angaben.png` });
   await pg.click('#kWeiter'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
   const cards = await pg.$$eval('.k-card', (e) => e.map((x) => ({ t: x.querySelector('h3').textContent, l: [...x.querySelectorAll('.k-label')].map((y) => y.textContent).join(' + '), p: x.querySelector('.k-preis').textContent })));
@@ -55,7 +59,7 @@ await lauf('handy', { width: 390, height: 844 }, true);
   await pg.waitForTimeout(900); if (shots) await pg.screenshot({ path: `${shots}/kunde-demo-start.png` });
   await pg.click('#kBeispiel'); await pg.waitForSelector('.k-step[data-step=fragen]:not([hidden])', { timeout: 8000 });
   ok(/Beispielhaus/.test(await pg.textContent('#kMock')) && await sichtbar(pg, '#kMock'), 'Demo: Kennzeichnung Beispielhaus fehlt');
-  await pg.click('#kWeiter'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
+  await pg.fill('#kDicke', '36.5'); await pg.click('#kWeiter'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
   const dk = await pg.$$eval('.k-card', (e) => e.length), dtext = await pg.$eval('.kunde', (e) => e.innerText);
   ok(dk >= 2 && /Beispielrechnung/.test(dtext) && /5[01] m²/.test(dtext), `Demo-Ergebnis unvollständig (Karten ${dk}, Text: ${dtext.slice(0, 160)})`);
   await pg.waitForTimeout(900); if (shots) await pg.screenshot({ path: `${shots}/kunde-demo-ergebnis.png`, fullPage: true });
@@ -71,7 +75,7 @@ await lauf('handy', { width: 390, height: 844 }, true);
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.goto('http://localhost:8213/'); await pg.waitForSelector('#kDemoHinweis:not([hidden])', { timeout: 5000 });
   await pg.click('#kBeispiel'); await pg.waitForSelector('.k-step[data-step=fragen]:not([hidden])', { timeout: 8000 });
-  await pg.click('#kWeiter'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
+  await pg.fill('#kDicke', '36.5'); await pg.click('#kWeiter'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
   ok((await pg.$$eval('.k-card', (e) => e.length)) >= 2, 'Ohne Server: Demo liefert keine Karten');
   ok(!errs.length, 'Ohne Server: Konsolenfehler ' + errs.join(' | ')); await ctx.close(); stat.close(); }
 await b.close(); srv.kill(); srv2.kill();

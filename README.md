@@ -1,4 +1,6 @@
-# Lebenszyklusvergleich von Fassadensystemen – Prototyp (Gruppe 2)
+# Fassadensanierungstool für Wohngebäude der 1950er- bis 1970er-Jahre – Prototyp (Gruppe 2)
+
+Projekt: Lebenszyklusvergleich von Fassadensystemen.
 
 Web-App (reines HTML/JS, kein Build) für das **Fassadenaufmaß per Foto** mit anschließender Sanierungs- und CO₂-Bewertung.
 **Zwei Ansichten.** Standard ist der **einfache Ablauf für Kunden**: Foto aufnehmen, drei Angaben (Baujahr, Stockwerke, Wandart; optional die Breite der Hauswand), dann drei Empfehlungen (beste Qualität, bestes Preis-Leistungs-Verhältnis, am umweltfreundlichsten) mit Preis und CO₂. Oben rechts schaltet **„Expertenansicht“** auf die Reiter um (auch per Adresse: `http://localhost:8000/?experte=1`). Die Wahl wird im Browser gemerkt.

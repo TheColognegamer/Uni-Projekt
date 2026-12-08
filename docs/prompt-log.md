@@ -245,3 +245,7 @@ Es müssen **nicht alle** Prompts erfasst werden – nur repräsentative und fü
 - **Prompt (Kurzfassung):** „Bei Baujahr ‚Ungefähr reicht‘ weg. Füge noch die Wandstärke hinzu und welches Fenster gewählt werden soll.“ – „Und vernachlässige den Putz!“
 - **KI-Ergebnis:** „Ungefähr reicht“ entfernt. Ergebnis „Dämmung nach GModG“ mit Kennzahlen Wandstärke und gewähltes Fenster (Rahmen, Verglasung, Uw, zulässig); gewähltes Fenster auch in der Zusammenfassung der Expertenansicht, im Text zum Kopieren und im PDF (eigene Zeile, Tabellenzeile markiert). Wandstärke überall „ohne Putz“ (Fragetext, Skizze ohne Putzschichten, Expertenfeld, PDF). Rechnung unverändert: Der Bestand-U-Wert ist ein Pauschalwert, der Putz geht dort nicht gesondert ein.
 - **Prüfung:** `tests/sanierung-einfach.mjs` 56 Prüfungen bestanden (u. a. Kennzahlen, PDF-Inhalt, kein „mit Putz“).
+
+### P-16 · Name des Tools · 08.12.2026 · Moritz
+- **Prompt:** „Das ganze Tool soll heißen: Fassadensanierungstool für Wohngebäude 1950–1970er Jahre.“
+- **KI-Ergebnis:** Name „Fassadensanierungstool für Wohngebäude der 1950er- bis 1970er-Jahre“ im Browsertitel, in der Kopfzeile (Titel + Untertitel), in der PDF-Fußzeile und in der README.

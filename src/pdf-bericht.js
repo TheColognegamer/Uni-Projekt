@@ -166,7 +166,7 @@
     doc.pages.forEach((p, i) => {
       doc.cur = p;
       doc.line(L, doc.H - 40, R, doc.H - 40, { color: LINIE });
-      doc.text(L, doc.H - 28, 'Lebenszyklusvergleich von Fassadensystemen · Gruppe 2 · TH Köln', { size: 7.5, color: GRAU });
+      doc.text(L, doc.H - 28, 'Fassadensanierungstool für Wohngebäude der 1950er- bis 1970er-Jahre · Gruppe 2 · TH Köln', { size: 7.5, color: GRAU });
       doc.text(R, doc.H - 28, `Seite ${i + 1} von ${doc.pages.length}`, { size: 7.5, color: GRAU, align: 'right' });
     });
     return doc.output({ title: 'Fassadensanierung – Ergebnisbericht' });

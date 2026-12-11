@@ -28,3 +28,16 @@ offs.forEach((o, i) => assert.ok(pdf.slice(o).startsWith(`${i + 1} 0 obj`), 'Obj
 assert.throws(() => erzeugen({}, B), /vollständiges Ergebnis/);
 require('fs').writeFileSync(require('os').tmpdir() + '/bericht-test.pdf', Buffer.from(erzeugen(r, B)));
 console.log('Alle PDF-Tests bestanden.');
+
+// MiniPDF: eingebettetes JPEG als XObject
+{
+  const assert = require('assert');
+  const d = new MiniPDF(); d.addPage();
+  const bild = { jpeg: '\xff\xd8\xff\xd9', pw: 2, ph: 1 };
+  d.image(50, 50, 100, 50, bild); d.image(50, 120, 100, 50, bild);
+  const s = Buffer.from(d.output()).toString('latin1');
+  assert.ok(/\/Subtype \/Image \/Width 2 \/Height 1 .*\/Filter \/DCTDecode \/Length 4/.test(s), 'Bildobjekt fehlt');
+  assert.strictEqual((s.match(/\/Subtype \/Image/g) || []).length, 1, 'gleiches Bild nur einmal einbetten');
+  assert.ok(/\/XObject << \/Im1 \d+ 0 R >>/.test(s) && s.includes('/Im1 Do'), 'Bild nicht referenziert');
+  console.log('pdf.test.js: JPEG-Einbettung geprüft');
+}

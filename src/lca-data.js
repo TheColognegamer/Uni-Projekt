@@ -41,7 +41,10 @@
   const DATENSAETZE = {
     MW_WDVS: { name: 'Mineralwolle-Dämmstoff im mittleren Rohdichtebereich', uuid: '699e3d57-72b4-402d-a0ee-cebb06f3cdf1', version: '00.08.000', typ: 'Durchschnitt (FMI, EPD)', gruppe: '2.1.01 Dämmstoffe / Mineralwolle', einheit: 'm³', kennwert: 100, kennwertEinheit: 'kg/m³', a1a3: 120.8, c3: null, c4: 2.1909, gueltigBis: 2028, hinweis: 'Putzträgerplatte im WDVS; C3 nicht deklariert' },
     MW_VHF: { name: 'Mineralwolle (Fassaden-Dämmung)', uuid: '50d421e2-3a7b-4659-92a4-f20d6a52fcf0', version: '20.26.070', typ: 'generisch (Sphera)', gruppe: '2.1.01 Dämmstoffe / Mineralwolle', einheit: 'm³', kennwert: 46.25, kennwertEinheit: 'kg/m³', a1a3: 66.975, c3: 1.3967, c4: 0.7788, gueltigBis: 2026, hinweis: 'leichte Fassadendämmplatte für hinterlüftete Fassade' },
-    EPS15: { name: 'EPS-Hartschaum (Rohdichte 15 kg/m³)', uuid: '205b761d-e344-49c3-a3a9-bb1bfd59b916', version: '00.02.000', typ: 'Durchschnitt (IVH, EPD)', gruppe: '2.2.01 Dämmstoffe / EPS weiß', einheit: 'm³', kennwert: 15, kennwertEinheit: 'kg/m³', a1a3: 46.99, c3: 50.4, c4: 0, gueltigBis: 2027, hinweis: 'C3 = thermische Verwertung' },
+    // Graues EPS (Graphit), passend zu λ = 0,035 W/(mK) im Modul Sanierung (bauphysik.js). Weißes EPS 15 kg/m³ erreicht diesen
+    // Wert nicht; graue WDVS-Platten 15–20 kg/m³ gibt es mit λ = 0,032/0,035 (Baumit openTherm, Merkblatt 09-08/18; BauNetz Wissen).
+    // Bis 10.12.2026: EPS-Hartschaum weiß 15 kg/m³ (uuid 205b761d-…, A1–A3 46,99).
+    EPS15: { name: 'EPS-Hartschaum (grau, Rohdichte 15 kg/m³)', uuid: 'bd7ae84e-54c4-4dee-bf0e-8c22cecbcf75', version: '00.02.000', typ: 'Durchschnitt (IVH, EPD)', gruppe: '2.2.02 Dämmstoffe / EPS grau', einheit: 'm³', kennwert: 15, kennwertEinheit: 'kg/m³', a1a3: 58.61, c3: 50.4, c4: 0, gueltigBis: 2027, hinweis: 'graues EPS mit Graphit (λ = 0,035 wie Modul Sanierung); C3 = thermische Verwertung' },
     HF: { name: 'Holzfaserdämmstoffplatte Trockenverfahren (Durchschnitt DE)', uuid: '5488d3f3-1e39-4a71-b357-ef605b65ed9c', version: '00.00.062', typ: 'repräsentativ (Thünen)', gruppe: '2.10.01 Dämmstoffe / Holzfaserdämmplatte', einheit: 'm³', kennwert: 162.34, kennwertEinheit: 'kg/m³', a1a3: -174.78, c3: 258.35, c4: null, gueltigBis: 2028, hinweis: 'A1–A3 negativ (biogener Kohlenstoff), Ausbuchung in C3; C4 nicht deklariert' },
     ARMP: { name: 'Putzmörtel-Armierungsputz', uuid: 'ddecdeb4-35f8-48ee-b52b-22b5de4b6e82', version: '00.01.000', typ: 'Muster-EPD (VDPM)', gruppe: '1.4.04 Mineralische Baustoffe / Putz und Putzmörtel', einheit: 'kg', kennwert: 1600, kennwertEinheit: 'kg/m³', a1a3: 0.406, c3: 0, c4: 0.0163, gueltigBis: 2029, hinweis: 'EPD umfasst Klebe- und Armierungsmörtel; für Kleber und Armierungsschicht verwendet' },
     NORMP: { name: 'Putzmörtel-Normalputz/Edelputz mit besonderen Eigenschaften', uuid: '0144d30d-e4d7-4c05-a4c5-282772589893', version: '00.01.000', typ: 'Muster-EPD (VDPM)', gruppe: '1.4.04 Mineralische Baustoffe / Putz und Putzmörtel', einheit: 'kg', kennwert: 1550, kennwertEinheit: 'kg/m³', a1a3: 0.335, c3: 0, c4: 0.0154, gueltigBis: 2029, hinweis: 'mineralischer Oberputz (Edelputz)' },
@@ -79,7 +82,7 @@
    * daemmung: true -> Dicke kommt aus der U-Wert-Berechnung (Modul Sanierung, gleiches U nach GModG).
    * rsl = Nutzungsdauer in Jahren nach BBSR-Tabelle „Nutzungsdauern von Bauteilen“, Stand 13.03.2026 (siehe RSL_QUELLE);
    *       „≥ 50“ ist als 50 eingetragen (kein Austausch in 50 Jahren). bbsr = Code und Wert aus der Tabelle.
-   *       Die Excel (docs/) rechnet noch mit den älteren Annahmen (40/50/30 a).
+   *       Die Excel (docs/) rechnet mit denselben Nutzungsdauern.
    */
   const S = (o) => o;
   const SCHICHTEN = {
@@ -214,7 +217,61 @@
     'fenster-pvc-zweifach': { typ: 'weitere', grund: '2-fach-Verglasung erreicht Uw ≤ 1,3 W/(m²K) nur mit gutem Rahmen' },
   };
 
-  const api = { QUELLE, RSL_QUELLE, ZEITRAEUME, FENSTER_STANDARD, DATENSAETZE, SCHICHTEN, OPTIONEN, EINSTUFUNG };
+  /**
+   * Üblichste Ausführung je System (Voreinstellung im Aufbau-Konfigurator; Recherche 08.12.2026).
+   * Marktzahlen stammen aus unterschiedlichen Jahren und Erhebungen und sind als Größenordnung zu lesen.
+   * Nur die im Modell enthaltenen Optionen sind wählbar (z. B. keine Faserzementbekleidung).
+   */
+  const UEBLICH = {
+    wdvs: {
+      konfig: { system: 'wdvs', daemmstoff: 'eps', putz: 'mineralisch', uk: 'holz', bekleidung: 'holz', rahmen: 'pvc', verglasung: 'dreifach' },
+      text: 'Üblichste WDVS-Ausführung: EPS-Dämmung mit mineralischem Putz, Kunststofffenster mit 3-fach-Verglasung.',
+      belege: [
+        'EPS: rund 66–80 % der WDVS-Fläche in Deutschland (Wiss. Dienste des Bundestags, WD 8-006-22; BBSR-Auswertung nach Fachverband WDVS)',
+        'Kunststofffenster: rund 54 % des deutschen Fenstermarkts (VFF-Marktprognose 2022)',
+        '3-fach-Verglasung: hält Uw ≤ 1,3 W/(m²K) nach GModG sicher ein (Modul Sanierung)',
+      ],
+    },
+    vhf: {
+      konfig: { system: 'vhf', daemmstoff: 'mw', putz: 'mineralisch', uk: 'alu', bekleidung: 'alu', rahmen: 'pvc', verglasung: 'dreifach' },
+      text: 'Üblichste VHF-Ausführung: Mineralwolle auf Aluminium-Unterkonstruktion mit nichtbrennbarer Bekleidung, Kunststofffenster mit 3-fach-Verglasung.',
+      belege: [
+        'Mineralwolle: Regeldämmstoff der VHF, nichtbrennbar (FVHF, „Im Fokus: VHF-Mineralwolle“)',
+        'Aluminium-UK: hat sich mehrheitlich durchgesetzt, u. a. wegen Blitzschutz (Herstellerangabe Isover; Baunetz Wissen VHF)',
+        'Bekleidung: in der Praxis oft Faserzement oder Keramik – im Modell nicht enthalten, daher Aluminiumblech als nichtbrennbare Bekleidung',
+      ],
+    },
+  };
+
+  /**
+   * Gegenüberstellung in der einfachen Ansicht (Kundenempfehlung, Teamentscheidung 09.12.2026):
+   * klassisches WDVS gegen VHF mit Holz-Unterkonstruktion, Holzfaserdämmung und Holzbekleidung –
+   * dieselbe VHF-Ausführung wie im Modul Kosten (Holz-UK, Holzbekleidung). Zellulose und Faserzement sind im Modell nicht enthalten.
+   */
+  const KUNDE = {
+    wdvs: { konfig: { system: 'wdvs', daemmstoff: 'eps', putz: 'mineralisch', uk: 'holz', bekleidung: 'holz', rahmen: 'pvc', verglasung: 'dreifach' },
+      titel: 'Wirtschaftlicher Standard', name: 'Wärmedämmverbundsystem', text: 'Dämmplatten (EPS) auf der Wand, verputzt' },
+    vhf: { konfig: { system: 'vhf', daemmstoff: 'holzfaser', putz: 'mineralisch', uk: 'holz', bekleidung: 'holz', rahmen: 'pvc', verglasung: 'dreifach' },
+      titel: 'Ökologische Alternative', name: 'Vorgehängte Fassade', text: 'Holzfaserdämmung hinter einer belüfteten Holzverkleidung' },
+  };
+
+  /**
+   * Vorlagen im Fassaden-Konfigurator (Teamentscheidung 10.12.2026): dieselben zwei Systeme wie in der einfachen Ansicht.
+   * WDVS = übliche Ausführung (UEBLICH.wdvs); VHF = Holzbauweise wie im Modul Kosten (KUNDE.vhf), nicht die marktübliche Alu-Ausführung.
+   */
+  const VORLAGEN = {
+    wdvs: { konfig: { ...UEBLICH.wdvs.konfig }, kurz: 'Beispiel WDVS', name: 'Beispiel WDVS-System (Wärmedämmverbundsystem)',
+      text: UEBLICH.wdvs.text, belege: UEBLICH.wdvs.belege },
+    vhf: { konfig: { ...KUNDE.vhf.konfig }, kurz: 'Beispiel VHF (Holz)', name: 'Beispiel VHF-System (vorgehängte hinterlüftete Fassade, Holzbauweise)',
+      text: 'VHF in Holzbauweise: Holzfaserdämmung zwischen Holz-Unterkonstruktion, belüftete Holzbekleidung (Lärche), Kunststofffenster mit 3-fach-Verglasung.',
+      belege: [
+        'Gleiche VHF-Ausführung wie im Modul Kosten und in der einfachen Ansicht (Holz-Unterkonstruktion, Holzbekleidung)',
+        'Nachhaltigste Ausführung der VHF: alle Wandschichten aus nachwachsenden Rohstoffen (Holzfaser, Holz-Unterkonstruktion, Holzbekleidung), biogener Kohlenstoff im Material gebunden, gut rückbaubar (Merkmale aus den Projektfolien)',
+        'Rechnerisch (nur GWP, ÖKOBAUDAT) liegt die VHF mit Mineralwolle auf Holz-Unterkonstruktion knapp darunter; die Aluminium-Ausführung liegt um ein Vielfaches darüber',
+      ] },
+  };
+
+  const api = { QUELLE, RSL_QUELLE, ZEITRAEUME, FENSTER_STANDARD, DATENSAETZE, SCHICHTEN, OPTIONEN, EINSTUFUNG, UEBLICH, KUNDE, VORLAGEN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LcaDaten = api;
 })(typeof self !== 'undefined' ? self : this);

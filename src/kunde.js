@@ -180,6 +180,53 @@
     return liste.map((x) => karte(x.titel, x.k, T)).join('');
   }
 
+  // ---------- CO₂-Kurzübersicht (Modul LCA): WDVS-Standard gegen ökologische VHF (LcaDaten.KUNDE), ganze Fassade ----------
+  const imSatz = (x) => (x.system === 'vhf' ? 'die vorgehängte Fassade' : 'das Wärmedämmverbundsystem');
+  let co2Jahre = 50;
+  /** Merkmale und Hinweise eines Systems – gleiches Format wie im Fassaden-Konfigurator (Expertenansicht). */
+  function merkmaleHtml(m) {
+    if (!m) return '';
+    const hinweise = m.hinweise.length ? `<ul class="k-merk-hinweise">${m.hinweise.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
+    const gruppen = m.gruppen.map((g) => `<dt>${esc(g.bauteil)}: ${esc(g.name)}</dt><dd><ul>${g.punkte.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></dd>`).join('');
+    return `<details class="k-co2-merkmale"><summary><b>Merkmale und Hinweise</b> <span>(${m.gruppen.length} Bauteile${m.hinweise.length ? ', ' + m.hinweise.length + ' Hinweise' : ''})</span></summary>${hinweise}<dl>${gruppen}</dl></details>`;
+  }
+  function co2Block() {
+    const L = window.LcaUI && window.LcaUI.kurzuebersicht ? window.LcaUI.kurzuebersicht() : null;
+    if (!L) return '';
+    const T = co2Jahre, v = L.varianten;
+    const t = (kg) => num(kg / 1000, 1);
+    const [a, b] = [...v].sort((x, y) => x.r[T].summe - y.r[T].summe);
+    const diff = b.r[T].summe > 0 ? Math.round((1 - a.r[T].summe / b.r[T].summe) * 100) : 0;
+    const zeile = (x) => {
+      const r = x.r[T], anteilF = r.summe > 0 ? Math.round((r.fenster / r.summe) * 100) : 0;
+      const ring = window.LcaUI.ring([{ wert: r.opak, farbe: 'var(--c-facade)' }, { wert: r.fenster, farbe: 'var(--c-window)' }], t(r.summe) + ' t', 'CO₂-Äq.');
+      return `<div class="k-co2-zeile${x === a && diff >= 5 ? ' is-best' : ''}">
+        <div class="k-co2-name"><small>${esc(x.titel)}</small><b>${esc(x.kurzname)}</b><span>${esc(x.text)}</span>
+          <div class="k-co2-bilder"><figure>${x.bildWand}<figcaption>Wand</figcaption></figure><figure>${x.bildFenster}<figcaption>Fenster</figcaption></figure></div></div>
+        <div class="k-co2-ring">${ring}<div class="k-co2-anteile"><span><i class="k-co2-wand"></i>Wand ${t(r.opak)} t (${100 - anteilF} %)</span><span><i class="k-co2-fen"></i>Fenster ${t(r.fenster)} t (${anteilF} %)</span></div></div>
+        <div class="k-co2-wert"><span>Emissionen über ${T} Jahre</span><b>${t(r.summe)} t</b><span>CO₂-Äquivalent für ${num(L.wandNetto + L.fensterFlaeche)} m² Fassade</span></div>
+        ${x.auflage ? '<p class="k-co2-auflage">Mit Brandschutzauflage (Brandriegel).</p>' : ''}${x.zulaessig ? '' : '<p class="k-co2-auflage">Bei diesem Gebäude aus Brandschutzgründen nicht zulässig.</p>'}
+        ${merkmaleHtml(x.merkmale)}
+      </div>`;
+    };
+    const ausFoto = L.quelle === 'aufmass';
+    const flaeche = `${num(L.wandNetto)} m² Wand und ${num(L.fensterFlaeche)} m² Fenster${L.fensterAnzahl ? ` (${L.fensterAnzahl} Stück)` : ''}`;
+    return `<section class="k-co2-block" aria-labelledby="kCo2Titel">
+      <div class="k-co2-kopf"><div><h3 id="kCo2Titel">CO₂-Bilanz Ihrer Fassade</h3>
+        <p>${ausFoto ? 'Aus Ihrem Foto' : 'Geschätzt'}: ${flaeche}. Herstellung, Austausch und Entsorgung über ${T} Jahre.</p></div>
+        <div class="seg k-co2-zeit" role="radiogroup" aria-label="Zeitraum">${[30, 50].map((j) => `<label><input type="radio" name="kCo2Zeit" value="${j}"${j === T ? ' checked' : ''}><span>${j} Jahre</span></label>`).join('')}</div></div>
+      ${ausFoto ? '' : '<p class="k-pflicht">Die Flächen stammen nicht aus dem Foto, sondern sind Beispielwerte. Für Ihr Haus bitte ein Foto auswerten.</p>'}
+      ${diff >= 5 ? `<p class="k-co2-fazit"><b>${esc(imSatz(a).replace(/^./, (c) => c.toUpperCase()))}</b> verursacht rund <b>${diff} % weniger CO₂</b> als ${imSatz(b)}.</p>` : '<p class="k-co2-fazit">Beide Bauweisen liegen beim CO₂ etwa gleich auf.</p>'}
+      <div class="k-co2-liste">${v.map(zeile).join('')}</div>
+      <div class="k-co2-legende"><span><i class="k-co2-wand"></i>Wand (Dämmung und Verkleidung)</span><span><i class="k-co2-fen"></i>Neue Fenster (Kunststoff, 3-fach), bei beiden gleich</span></div>
+    </section>`;
+  }
+  function co2Zeigen() {
+    const el = $('kCo2'); if (!el) return;
+    el.innerHTML = co2Block();
+    el.querySelectorAll('input[name=kCo2Zeit]').forEach((r) => r.addEventListener('change', () => { co2Jahre = +r.value; co2Zeigen(); }));
+  }
+
   function ergebnis(erg) {
     const e = erg.empfehlung, st = window.AufmassUI.status(), san = window.SanierungUI.ergebnis();
     const genau = st.art === 'width' ? 'ca. ±5 %' : 'ca. ±15 %';
@@ -189,11 +236,13 @@
       <div class="k-kopf"><h2>Unsere Empfehlung für Ihr Haus</h2>
         <p>Für ${num(san.bezugsflaeche_m2)} m² Außenwand, Baujahr ${Q.baujahr}, ${Q.geschosse} Geschosse, ${wand}. Fenster sind nicht enthalten.</p></div>
       <div class="k-cards">${karten(e)}</div>
+      <div id="kCo2"></div>
       <p class="k-fuss">${fuss}</p>
       <div class="k-aktionen"><button type="button" class="btn" id="kAendern">Angaben ändern</button><button type="button" class="btn" id="kNeu">Neues Foto</button><button type="button" class="btn btn-quiet" id="kDetails">Alle Zahlen ansehen</button></div>`;
     $('kAendern').addEventListener('click', () => zeige('fragen'));
     $('kNeu').addEventListener('click', () => { $('snap').value = ''; $('file').value = ''; zeige('start'); });
     $('kDetails').addEventListener('click', () => { modus(true); const t = document.querySelector('.tabs [data-tab=tabEmpfehlung]'); if (t) t.click(); });
+    co2Zeigen();
     zeige('ergebnis');
   }
 })();

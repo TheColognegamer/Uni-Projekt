@@ -46,6 +46,9 @@ Der Reiter rechnet bei jedem `sanierung`-Ereignis neu (nur wenn er sichtbar ist)
 | `gesamt(fassade, fenster, flaechen, ctx)` | je Zeitraum `{ opakM2, fensterM2, opak, fenster, summe, wand, fensterBilanz }`, opak/fenster/summe in kg CO₂-Äq. **für die ganze Fläche** |
 | `jeZeitraum(system, konfig, ctx)` | `{ 30: bilanz, 50: bilanz }` |
 | `fassadenVarianten()` / `fensterVarianten()` | 18 bzw. 6 Varianten `{ id, system, konfig, name }` |
+| `window.LcaUI.kurzuebersicht()` | Einfache Ansicht: `{ quelle, wandNetto, fensterFlaeche, fensterAnzahl, zeitraeume, varianten:[{ system, k, name, r:{30,50 → opak, fenster, summe}, dicke, zulaessig, auflage, bildWand, bildFenster (SVG) }] }` für die Gegenüberstellung `KUNDE` (WDVS EPS gegen VHF Holzfaser / Holz-UK / Holzbekleidung, wie Modul Kosten), mit Plattendicke wie Modul Kosten; Flächen aus dem Aufmaß, sonst Annahme |
+| `window.LcaUI.ring(teile, mitte, unter)` | Ringdiagramm (SVG) für Anteile Wand/Fenster, auch in der einfachen Ansicht genutzt |
+| `window.LcaPdf.erzeugen(e, { nur, bilder })` | PDF; `nur: 'a' | 'b'` = nur diese Konfiguration (Emissionen, Aufbau je Schicht, verwendete Datensätze), ohne `nur` Gesamtbericht; `bilder` aus `await window.LcaUI.bilderFuerPdf()` (Ring, Wandschnitt mit Legende, Fensterbild als JPEG; `MiniPDF.image`) |
 | `einstufung(id)` | `{ typ: 'standard' \| 'weitere' \| 'ungewoehnlich', grund }` |
 | `austausch(T, rsl)`, `menge(schicht, ctx)`, `fensterGeometrie(fenster, rahmenanteil)` | Einzelschritte (für Tests und Nachvollziehbarkeit) |
 
@@ -63,12 +66,13 @@ Der Reiter rechnet bei jedem `sanierung`-Ereignis neu (nur wenn er sichtbar ist)
 - **Nutzungsdauern:** BBSR „BNB Nutzungsdauern von Bauteilen“, Stand 13.03.2026; Code je Schicht im Feld `bbsr`. „≥ 50“ wird als 50 a gerechnet. Holzbekleidung ≥ 50 a nur nach Fachregel FR01 (sonst 30 a).
 - **Proxys:** Silikatputz → Dispersionsputz; WDVS-Dübel → Nylon PA 6.6; Holz-Alu-Fenster → Holzrahmen + Alu-Deckschale 0,5 kg/m.
 - **Mengen der Nebenschichten** (Kleber, Dübel, Armierung, Unterkonstruktion, Schrauben, Bekleidungsdicke): Annahmen mit Begründung im Feld `hinweis`.
+- **Üblichste Ausführung** (`UEBLICH`; Vorlagen im Fassaden-Konfigurator seit 10.12.2026: `VORLAGEN` = WDVS wie `UEBLICH.wdvs`, VHF in Holzbauweise wie `KUNDE.vhf`): WDVS = EPS + mineralischer Putz; VHF = Mineralwolle + Alu-UK + Metallbekleidung; Fenster jeweils PVC 3-fach. Belege (Marktanteile, Verbandsangaben) stehen im Datensatz und in der Oberfläche; Faserzement-/Keramikbekleidung ist im Modell nicht enthalten.
 - **Einstufung der Varianten** (`EINSTUFUNG`: Standard / weitere / ungewöhnlich): fachlicher Vorschlag, im Team zu prüfen. Die Einstufung ändert keine Zahl, nur die Standardauswahl in der Oberfläche.
 
-Annahmen nur in `src/lca-data.js` ändern; die Excel rechnet noch mit den alten Nutzungsdauern (40/50/30 a).
+Annahmen in `src/lca-data.js` ändern und die Excel nachziehen; beide rechnen seit 11.12.2026 mit denselben Daten (graues EPS, BBSR 2026, Holz-Alu-Fenster).
 
 ## 5 · Tests
 ```bash
-node tests/lca.test.js        # 22 Varianten gegen die Excel, 2 Holz-Alu gegen Handrechnung, BBSR-Nutzungsdauern per Handrechnung
+node tests/lca.test.js        # 24 Varianten gegen die Excel, BBSR-Nutzungsdauern per Handrechnung
 node tests/szenarien.test.js  # fünf Gebäude durch die ganze Kette (U-Wert → Dämmdicke → LCA), Invarianten
 ```

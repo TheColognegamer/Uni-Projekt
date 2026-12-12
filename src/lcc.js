@@ -98,6 +98,10 @@
     return { m2, kumuliert };
   }
 
+  // Dämmstoff-Schlüssel vereinheitlichen: Der Branch claude/U-Werte liefert 'mineralwolle', Kosten-Daten und dieses Modul nutzen 'mw'.
+  const DAEMMSTOFF_ALIAS = { mineralwolle: 'mw' };
+  const daemmstoffKey = (dk) => DAEMMSTOFF_ALIAS[dk] || dk;
+
   /** Massnahmenliste mit optionalen Änderungen (opts.instandhaltung[system] = Liste). */
   const massnahmen = (sys, opts) => (opts.instandhaltung && opts.instandhaltung[sys]) || D.INSTANDHALTUNG[sys];
 
@@ -123,10 +127,14 @@
     const nd = Object.assign({}, D.NUTZUNGSDAUER, opts.nutzungsdauer || {});
     const rb = opts.rueckbau || D.RUECKBAU;
     const varianten = [];
+    const uebersprungen = [];
     for (const v of san.varianten) {
-      if (!KD.INVEST[v.system] || !KD.INVEST[v.system][v.daemmstoff]) continue;
-      const inv = K.investition(v.system, v.daemmstoff, v.d);
-      const f = (invest) => ({ invest, rueckbau: rb[v.system][v.daemmstoff], rsl: nd[v.system], massnahmen: massnahmen(v.system, opts), u: v.uNeu });
+      const dk = daemmstoffKey(v.daemmstoff);
+      if (!KD.INVEST[v.system] || !KD.INVEST[v.system][dk]) { uebersprungen.push(`${v.system}/${v.daemmstoff}`); continue; }
+      // Bei mehreren Außenwänden (Branch claude/U-Werte) sind d und uNeu flächengewichtet. B6 ist linear in U · Fläche und
+      // daher exakt; die Investition ist linear in d, solange keine Wand unter die Preisuntergrenze (60 %) fällt.
+      const inv = K.investition(v.system, dk, v.d);
+      const f = (invest) => ({ invest, rueckbau: rb[v.system][dk], rsl: nd[v.system], massnahmen: massnahmen(v.system, opts), u: v.uNeu });
       const ev = zahlungen(f(inv.mid), T, p);
       const a = auswerten(ev, T);
       const lo = auswerten(zahlungen(f(inv.lo), T, p), T).m2.summe, hi = auswerten(zahlungen(f(inv.hi), T, p), T).m2.summe;
@@ -134,8 +142,8 @@
       if (ref) for (let t = 0; t <= T; t++) if (a.kumuliert[t] <= ref.kumuliert[t] + 1e-9) { amortisation = t; break; }
       const bs = v.brandschutz || null;
       varianten.push({
-        id: `${v.system}-${v.daemmstoff}`, system: v.system, daemmstoff: v.daemmstoff,
-        name: `${v.system === 'wdvs' ? 'WDVS' : 'Vorgehängte Fassade'} ${KD.NAMEN.daemmstoff[v.daemmstoff]}`,
+        id: `${v.system}-${dk}`, system: v.system, daemmstoff: dk,
+        name: `${v.system === 'wdvs' ? 'WDVS' : 'Vorgehängte Fassade'} ${KD.NAMEN.daemmstoff[dk]}`,
         d: v.d, uNeu: v.uNeu, erfuellt: v.erfuellt !== false, zulaessig: !bs || bs.zulaessig, brandschutz: bs,
         nutzungsdauer: nd[v.system], ersatz: einbaujahre(T, nd[v.system]).length - 1,
         invest: inv, energie: { kWh: energieJahr(v.uNeu, p), euro: energieJahr(v.uNeu, p) * p.energiepreis },
@@ -151,10 +159,10 @@
     return {
       zeitraum: T, parameter: p, flaeche: area, flaechenQuelle: san.flaechen ? san.flaechen.quelle : null,
       bestand: ref ? Object.assign(ref, { gesamt: { summe: ref.m2.summe * area } }) : null,
-      varianten, rangfolge: [...varianten].sort((a, b) => a.m2.summe - b.m2.summe).map((x) => x.id), guenstigste,
+      varianten, uebersprungen, rangfolge: [...varianten].sort((a, b) => a.m2.summe - b.m2.summe).map((x) => x.id), guenstigste,
     };
   }
 
-  const api = { faktor, parameter, energieJahr, einbaujahre, zahlungen, auswerten, bestand, berechnen };
+  const api = { faktor, parameter, energieJahr, einbaujahre, zahlungen, auswerten, bestand, berechnen, daemmstoffKey };
   if (isNode) module.exports = api; else root.Lcc = api;
 })(typeof self !== 'undefined' ? self : this);

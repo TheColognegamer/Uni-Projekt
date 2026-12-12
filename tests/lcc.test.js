@@ -79,6 +79,18 @@ assert.ok(rr.guenstigste && rr.rangfolge[0] && rr.varianten.every((x) => x.m2.su
 vars[0].brandschutz = { zulaessig: false, grund: 'Test' };
 const rz = L.berechnen({ bezugsflaeche_m2: 200, wand, varianten: vars }, { zeitraum: 50 });
 assert.ok(rz.guenstigste.id !== `${vars[0].system}-${vars[0].daemmstoff}` || rz.varianten.length === 1, 'unzulässige Variante nie die wirtschaftlichste');
+// 8) Schlüssel aus dem Branch claude/U-Werte: 'mineralwolle' rechnet wie 'mw'; unbekannte Schlüssel werden gemeldet, nicht verschluckt
+const mw = (dk) => L.berechnen({ bezugsflaeche_m2: 100, wand: { u: 1.4 }, varianten: [{ system: 'wdvs', daemmstoff: dk, d: 0.18, uNeu: 0.21, erfuellt: true }] }, { zeitraum: 50 });
+const a1 = mw('mw'), a2 = mw('mineralwolle');
+assert.strictEqual(a2.varianten.length, 1, 'mineralwolle wird gerechnet');
+assert.strictEqual(a2.varianten[0].id, 'wdvs-mw', 'einheitliche Id');
+near(a2.varianten[0].m2.summe, a1.varianten[0].m2.summe, 1e-12, 'mineralwolle = mw');
+assert.strictEqual(L.daemmstoffKey('eps'), 'eps');
+const unb = mw('kork');
+assert.strictEqual(unb.varianten.length, 0);
+assert.deepStrictEqual(unb.uebersprungen, ['wdvs/kork'], 'unbekannter Dämmstoff wird gemeldet');
+assert.deepStrictEqual(a1.uebersprungen, [], 'nichts übersprungen');
+
 assert.ok(D.ZEITRAEUME.includes(30) && D.ZEITRAEUME.includes(50), 'Zeiträume wie LCA');
 
 console.log('lcc.test.js: alle Prüfungen bestanden');

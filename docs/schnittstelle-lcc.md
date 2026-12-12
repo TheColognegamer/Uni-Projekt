@@ -32,6 +32,11 @@ LCC = A + B2 + B3 + B4 + B6 + C (bzw. Restwert). Periodische Maßnahmen entfalle
 
 Betrachtungszeitraum 20, 30 oder 50 Jahre (Raster „Tabelle1“ der Excel, 30/50 wie LCA). Zins, Preissteigerungen, Energiepreis, Gradtagzahl, Anlagenaufwandszahl, Nutzungsdauern und Restwert sind in der Oberfläche änderbar.
 
+### Verträglichkeit mit dem Branch `claude/U-Werte` (mehrere Außenwände)
+- **Dämmstoff-Schlüssel:** `'mw'` und `'mineralwolle'` werden beide angenommen und intern auf `'mw'` vereinheitlicht (`Lcc.daemmstoffKey`). Die Schnittstellenbeschreibung dort nennt `'mineralwolle'`, der Code (`src/bauphysik.js`, Stand 727e2b6) liefert weiterhin `'mw'`; beides funktioniert.
+- **Mehrere Wände:** `bezugsflaeche_m2` (Summe), `wand.u` und `varianten[i].uNeu`, `.d` (flächengewichtet) reichen aus. B6 ist linear in U · Fläche und daher exakt gleich der Rechnung je Wand (`proWand[]`); die Investition ist exakt, solange keine Wand unter die Preisuntergrenze des Kosten-Moduls (60 %) fällt. Geprüft mit `Gebaeude.berechne()` aus `claude/U-Werte` (zwei Wände).
+- **Unbekannte Schlüssel** gehen nicht stillschweigend verloren: Sie stehen in `uebersprungen` und der Reiter zeigt einen Hinweis.
+
 ## Ausgang
 `window.LccUI.ergebnis()` bzw. Ereignis `lcc`:
 ```js
@@ -40,6 +45,7 @@ Betrachtungszeitraum 20, 30 oder 50 Jahre (Raster „Tabelle1“ der Excel, 30/5
   varianten: [{ id, system, daemmstoff, name, d, uNeu, zulaessig, erfuellt, nutzungsdauer, ersatz,
                 m2 { ... wie oben }, lo, hi, gesamt { summe, lo, hi }, kumuliert[], ereignisse[ { jahr, modul, name, nominal, barwert } ],
                 ersparnis { m2, gesamt }, amortisation, energie, folgekostenExcel }],
+  uebersprungen: ['system/daemmstoff', …],   // Varianten ohne Preis, nicht gerechnet
   rangfolge: [ids, günstigste zuerst], guenstigste }
 ```
 Ohne Oberfläche: `require('./src/lcc.js').berechnen(sanierungsErgebnis, { zeitraum: 50, parameter: { zins: 0.03 } })`.

@@ -179,7 +179,8 @@
         <div class="stat"><div class="v">${g && g.ersparnis ? eur(g.ersparnis.gesamt) : '–'}</div><div class="l">Ersparnis gegenüber dem Bestand in ${r.zeitraum} Jahren</div></div>
         <div class="stat"><div class="v">${g ? (g.amortisation == null ? '–' : g.amortisation + ' Jahre') : '–'}</div><div class="l">Amortisation (dynamisch)${g && g.amortisation == null ? `: nicht innerhalb von ${r.zeitraum} Jahren` : ''}</div></div>
       </div></section>`;
-    root.innerHTML = `<div class="page">${kopf}${steuer}${kpis}
+    const warn = r.uebersprungen && r.uebersprungen.length ? `<section class="card"><p class="bad">Ohne Preis und daher nicht gerechnet: ${r.uebersprungen.map(esc).join(', ')}. Bitte Schlüssel im Modul Sanierung bzw. in src/kosten-data.js prüfen.</p></section>` : '';
+    root.innerHTML = `<div class="page">${kopf}${steuer}${warn}${kpis}
       <section class="card"><h2 class="card-title">Barwert je Lebenszyklusphase</h2><p class="card-sub">€ je m² Wand netto. Kürzester Balken = geringste Lebenszykluskosten.${r.varianten.some((v) => !(v.zulaessig && v.erfuellt)) ? ' * nicht zulässig (Brandschutz oder GModG).' : ''}</p>${balken(r)}</section>
       <section class="card"><h2 class="card-title">Kostenverlauf über die Jahre</h2><p class="card-sub">Kumulierter Barwert je m². Wo eine Linie die gestrichelte Bestandslinie unterschreitet, hat sich die Dämmung bezahlt gemacht. Sprünge: Instandhaltung und Ersatz.</p>${verlauf(r)}</section>
       <section class="card"><h2 class="card-title">Zahlen im Detail</h2>${tabelle(r)}</section>

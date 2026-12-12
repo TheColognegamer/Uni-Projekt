@@ -184,3 +184,11 @@ table.vergleich tr.unzul td:first-child b { text-decoration: line-through; }
 .rec-steuer .small { flex: 1 1 220px; }
 .scatter-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--fg-2); margin: 10px 0 0; }
 .scatter-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+/* ---- Reiter „LCC“ ---- */
+.lcc .chart { display: block; width: 100%; max-width: 900px; height: auto; color: var(--fg); margin-top: 8px; }
+.lcc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.lcc-kpis .stat { background: var(--surface-2); border-radius: var(--r-m); padding: 12px 14px; }
+.lcc table.lcc-tab { min-width: 1080px; }
+.lcc table.vergleich td small { font-weight: 400; }
+.lcc .gewichte input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--brand); }

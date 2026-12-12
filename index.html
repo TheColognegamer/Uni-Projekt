@@ -286,8 +286,17 @@
         <p class="sw-info" id="wGk"></p>
       </section>
 
+      <section class="sw-step" data-step="waende" hidden>
+        <p class="eyebrow">Fassade · Außenwände</p>
+        <h3>Welche Außenwände sollen gedämmt werden?</h3>
+        <p class="sw-lead">Legen Sie jede Außenwand einzeln an, zum Beispiel Straßenseite, Hofseite und die Giebel. Für jede Wand fragen wir danach Wandstärke, Wandaufbau, Fläche und Fenster ab.</p>
+        <div class="sw-wliste" id="wWandListe"></div>
+        <button type="button" class="btn sw-wneu" id="wWandNeu">+ Außenwand hinzufügen</button>
+        <p class="sw-info" id="wWandInfo"></p>
+      </section>
+
       <section class="sw-step" data-step="dicke" hidden>
-        <p class="eyebrow">Fassade · Frage 1 von 2</p>
+        <p class="eyebrow" id="wDickeEyebrow">Fassade · Frage 1 von 3</p>
         <h3>Wie dick ist die Außenwand?</h3>
         <p class="sw-lead">Gemessen wird die ganze Wand von innen nach außen, ohne Putz. Am einfachsten an einer Fenster- oder Türlaibung.</p>
         <div class="sw-dicke">
@@ -304,22 +313,38 @@
             <text x="248" y="92" class="sw-m-klein">innen bis außen,</text>
             <text x="248" y="105" class="sw-m-klein">ohne Putz</text>
           </svg>
-          <div class="sw-eingabe"><span class="field sw-big"><input id="wDicke" type="number" min="10" max="100" step="0.5" placeholder="z. B. 36" inputmode="decimal" aria-label="Wandstärke in Zentimetern"><span class="unit">cm</span></span></div>
+          <div class="sw-eingabe"><div class="sw-chips" id="wDickeWie"></div><span class="field sw-big"><input id="wDicke" type="number" min="10" max="100" step="0.5" placeholder="z. B. 36" inputmode="decimal" aria-label="Wandstärke in Zentimetern"><span class="unit">cm</span></span></div>
         </div>
         <p class="sw-info" id="wDickeInfo"></p>
       </section>
 
       <section class="sw-step" data-step="aufbau" hidden>
-        <p class="eyebrow">Fassade · Frage 2 von 2</p>
+        <p class="eyebrow" id="wAufbauEyebrow">Fassade · Frage 2 von 3</p>
         <h3>Wie ist die Außenwand aufgebaut?</h3>
         <p class="sw-lead">Wählen Sie, was am besten passt. Bei jeder Wandart steht der U-Wert für Ihr Baujahr und Ihre Wandstärke. Wenn Sie unsicher sind: „Sonstige / weiß nicht“.</p>
+        <div class="sw-chips" id="wAufbauWie"></div>
         <div id="wAufbau" class="sw-aufbau"></div>
+      </section>
+
+      <section class="sw-step" data-step="flaeche" hidden>
+        <p class="eyebrow" id="wFlaecheEyebrow">Fassade · Frage 3 von 3</p>
+        <h3 id="wFlaecheTitel">Fläche und Fenster dieser Wand</h3>
+        <p class="sw-lead">Am genauesten mit einem Foto der Wand (Reiter „Aufmaß“). Ohne Foto die Fläche und die Fenster schätzen; jedes Fenster mit Breite und Höhe.</p>
+        <div class="sw-fl-kopf">
+          <div><p class="sw-sub">Fassadenfläche <span class="small">mit Fenstern</span></p><span class="field sw-big x-big"><input id="wFassade" type="number" min="1" step="1" inputmode="decimal" aria-label="Fassadenfläche dieser Wand"><span class="unit">m²</span></span></div>
+          <div class="sw-foto"><button type="button" class="btn" id="wAufmessen">Mit Foto aufmessen</button><button type="button" class="btn btn-quiet btn-sm" id="wAufmassWeg" hidden>Aufmaß verwerfen</button><span class="small" id="wQuelle"></span></div>
+        </div>
+        <p class="sw-sub">Fenster dieser Wand</p>
+        <div class="x-schnell"><span class="small">Schnelleingabe (ersetzt die Liste):</span>
+          <span class="field"><input id="wAnz" type="number" min="0" step="1" aria-label="Anzahl gleicher Fenster"><span class="unit">Stück à</span><input id="wB" type="number" min="0.2" step="0.05" aria-label="Fensterbreite"><span class="unit">×</span><input id="wH" type="number" min="0.2" step="0.05" aria-label="Fensterhöhe"><span class="unit">m</span></span></div>
+        <div id="wFensterListe" class="fl-liste"></div>
+        <p class="sw-info" id="wFlaecheInfo"></p>
       </section>
 
       <section class="sw-step" data-step="fenster" hidden>
         <p class="eyebrow">Fensterdaten</p>
         <h3>Welche Fenster sollen eingebaut werden?</h3>
-        <p class="sw-lead">Nach GModG darf jedes neue Fenster höchstens U<sub>w</sub> = 1,3 W/(m²K) haben.</p>
+        <p class="sw-lead">Der Fenstertyp gilt für alle Außenwände. Nach GModG darf jedes neue Fenster höchstens U<sub>w</sub> = 1,3 W/(m²K) haben.</p>
         <div class="sw-fl" id="wFlaechen"></div>
         <p class="sw-sub">Rahmen</p>
         <div class="sw-kacheln sw-3" id="wRahmen"></div>
@@ -363,10 +388,20 @@
 
       <section class="sw-step x-step" data-x="2" hidden>
         <p class="eyebrow">Experte · Schritt 2 von 5</p>
-        <h3>Fassade</h3>
+        <h3>Fassade · Außenwände</h3>
+        <p class="sw-lead">Jede Außenwand wird einzeln eingestellt. Mit „+ Außenwand“ weitere Wände anlegen, z. B. Straßenseite, Hofseite und Giebel.</p>
+        <div class="wt-leiste" id="xWandTabs2" role="tablist" aria-label="Außenwände"></div>
+        <div class="x-wandkopf">
+          <span class="field x-name"><input id="sWandName" type="text" list="wandNamen" maxlength="40" placeholder="Außenwand 1" aria-label="Name der Außenwand"></span>
+          <datalist id="wandNamen"><option value="Straßenseite"><option value="Hofseite"><option value="Giebel links"><option value="Giebel rechts"><option value="Nord"><option value="Ost"><option value="Süd"><option value="West"></datalist>
+          <span class="small" id="xWandTitel"></span>
+          <button type="button" class="btn btn-sm" id="xAufmessen">Mit Foto aufmessen</button>
+          <button type="button" class="btn btn-sm btn-quiet" id="xAufmassWeg" hidden>Aufmaß verwerfen</button>
+          <button type="button" class="btn btn-sm btn-quiet x-weg" id="xWandWeg" hidden>Wand entfernen</button>
+        </div>
         <div class="x-grid">
           <div><p class="sw-sub">Wandstärke <span class="small">ohne Putz</span></p><span class="field sw-big x-big"><input id="sDicke" type="number" step="0.5" min="10" max="100" value="36" aria-label="Wandstärke in Zentimetern"><span class="unit">cm</span></span></div>
-          <div><p class="sw-sub">Fassade gesamt <span id="flQuelle" class="tag"></span></p><span class="field sw-big x-big"><input id="aFassade" type="number" step="1" min="1" value="250" aria-label="Fassadenfläche gesamt"><span class="unit">m²</span></span></div>
+          <div><p class="sw-sub">Fassadenfläche dieser Wand <span id="flQuelle" class="tag"></span></p><span class="field sw-big x-big"><input id="aFassade" type="number" step="1" min="1" value="250" aria-label="Fassadenfläche gesamt"><span class="unit">m²</span></span></div>
         </div>
         <p class="small x-unter" id="flInfo"></p>
         <p class="sw-sub">Wandaufbau</p>
@@ -378,9 +413,13 @@
       <section class="sw-step x-step" data-x="3" hidden>
         <p class="eyebrow">Experte · Schritt 3 von 5</p>
         <h3>Fensterdaten</h3>
+        <div class="wt-leiste" id="xWandTabs3" role="tablist" aria-label="Außenwände"></div>
+        <p class="sw-sub">Fenster der Wand <span id="xFensterWand"></span></p>
+        <div class="x-schnell"><span class="small">Schnelleingabe (ersetzt die Liste):</span>
+          <span class="field"><input id="aAnz" type="number" step="1" min="0" value="16" aria-label="Anzahl gleicher Fenster"><span class="unit">Stück à</span><input id="aB" type="number" step="0.05" min="0.2" value="1.2" aria-label="Fensterbreite"><span class="unit">×</span><input id="aH" type="number" step="0.05" min="0.2" value="1.4" aria-label="Fensterhöhe"><span class="unit">m</span></span></div>
+        <div id="wandFensterListe" class="fl-liste"></div>
+        <p class="sw-abschnitt">Fenstertyp für alle Außenwände</p>
         <div class="x-grid x-grid3">
-          <div><p class="sw-sub">Anzahl</p><span class="field"><input id="aAnz" type="number" step="1" min="0" value="16" aria-label="Anzahl Fenster"><span class="unit">Stück</span></span></div>
-          <div><p class="sw-sub">Maße je Fenster</p><span class="field"><input id="aB" type="number" step="0.05" min="0.2" value="1.2" aria-label="Fensterbreite"><span class="unit">×</span><input id="aH" type="number" step="0.05" min="0.2" value="1.4" aria-label="Fensterhöhe"><span class="unit">m</span></span></div>
           <div><p class="sw-sub">Rahmenanteil <span class="small">typisch 25–35 %</span></p><span class="field"><input id="fAnteil" type="number" step="1" min="0" max="90" value="30" aria-label="Rahmenanteil"><span class="unit">%</span></span></div>
         </div>
         <p class="sw-sub">Rahmen</p>
@@ -398,7 +437,10 @@
         <p class="sw-sub">Vorhangfassade: Unterkonstruktion</p>
         <div class="seg x-seg" id="xUk" role="group" aria-label="Unterkonstruktion"></div>
         <select id="sUk" hidden aria-hidden="true"></select>
+        <p class="sw-abschnitt">Gesamt über alle Außenwände</p>
         <div class="scroll x-tabelle"><table id="sVarianten"></table></div>
+        <p class="sw-abschnitt">Plattendicke je Außenwand</p>
+        <div class="scroll x-tabelle"><table id="sWandTabelle" class="wand-tab"></table></div>
         <p class="small" id="sHinweise"></p>
       </section>
 
@@ -422,6 +464,7 @@
 <script src="src/bauphysik.js"></script>
 <script src="src/pdf.js"></script>
 <script src="src/pdf-bericht.js"></script>
+<script src="src/gebaeude.js"></script>
 <script src="src/sanierung-ui.js"></script>
 <script src="src/sanierung-einfach.js"></script>
 <script src="src/lca-data.js"></script>

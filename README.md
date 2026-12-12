@@ -64,10 +64,11 @@ Panel „4 · Sanierung“ und „5 · Fenstertausch“ (Code: `src/bauphysik.js
 Oben rechts im Reiter „Sanierung“ wird zwischen **Einfach** und **Experte** umgeschaltet (wird im Browser gemerkt).
 - **Einfach** (`src/sanierung-einfach.js`, `src/sanierung-einfach.css`): eine Frage pro Schritt.
   1. *Gebäudedaten*: Baujahr (ein Feld, Hinweis auf den möglichen Zeitraum, danach Baualtersklasse) → Geschosse (mit Gebäudeklasse)
-  2. *Fassade*: Wandstärke in cm (ein Feld, Skizze der ganzen Wanddicke, Putz vernachlässigt) → Wandaufbau (Kacheln mit Querschnitt, U-Wert und „typisch für Baujahr“)
-  3. *Fensterdaten*: Anzahl/Maße (bis das Aufmaß liefert), Rahmen, Verglasung, U<sub>w</sub> live
-  4. *Dämmung nach GModG*: WDVS und Vorhangfassade mit allen Dämmstoffen, Plattendicke, U neu, Menge, Brandschutz; gewähltes Fenster; PDF
-- **Experte**: ebenfalls Schritt für Schritt, ein Schritt pro Abschnitt (Gebäudedaten → Fassade → Fensterdaten → Dämmung nach GModG → Zusammenfassung), mit denselben Kacheln, Zählern und Schaltern wie „Einfach“, aber mit allen Detailfeldern (Gebäudeklasse manuell, Fassadenfläche, Rahmenanteil, Unterkonstruktion) und den vollständigen Tabellen. Fenster lassen sich auch per Klick auf eine Tabellenzeile wählen.
+  2. *Fassade*: **alle Außenwände** anlegen (Name frei, z. B. Straßenseite, Hofseite, Giebel), dann je Wand: Wandstärke in cm (Putz vernachlässigt) → Wandaufbau (Kacheln mit Querschnitt, U-Wert, „typisch für Baujahr“) → Fassadenfläche und Fenster (jedes Fenster mit Breite × Höhe, Schnelleingabe für gleiche Fenster, „Mit Foto aufmessen“). Ab Wand 2 Knöpfe „Wie Wand 1“.
+  3. *Fensterdaten*: Fenstertyp (Rahmen, Verglasung) für alle Wände, U<sub>w</sub> live; zulässig nur, wenn jedes Fenster aller Wände ≤ 1,3
+  4. *Dämmung nach GModG*: Gesamt über alle Wände (Plattendicken als Spanne, Mengen summiert, U flächengewichtet) und **je Außenwand eine Karte** mit Wandaufbau, Wandstärke, U-Wert, Flächen, Plattendicke je Dämmstoff und **Liste aller Fenster mit Größe und U<sub>w</sub>**; PDF
+- **Mehrere Außenwände** (`src/gebaeude.js`): jede Wand wird mit eigenem Wandaufbau, eigener Wandstärke, eigenen Flächen und Fenstern gerechnet. Das Foto-Aufmaß misst eine Wand je Foto: „Mit Foto aufmessen“ wählt die Zielwand, das Ergebnis des Reiters „Aufmaß“ wird dieser Wand zugeordnet (Banner im Reiter Aufmaß zeigt/ändert die Zielwand).
+- **Experte**: ebenfalls Schritt für Schritt, ein Schritt pro Abschnitt (Gebäudedaten → Fassade → Fensterdaten → Dämmung nach GModG → Zusammenfassung), mit denselben Kacheln, Zählern und Schaltern wie „Einfach“, aber mit allen Detailfeldern (Gebäudeklasse manuell, Fassadenfläche, Rahmenanteil, Unterkonstruktion) und den vollständigen Tabellen. Fenster lassen sich auch per Klick auf eine Tabellenzeile wählen. Wandreiter oben in Schritt 2 und 3 („+ Außenwand“), Fensterliste je Wand editierbar, Tabelle „Plattendicke je Außenwand“ in Schritt 4.
 - Beide Ansichten nutzen dieselben Felder und denselben Rechenkern. Direktaufruf: `index.html#sanierung`.
 - Test: `node tests/sanierung-einfach.mjs [bildordner]` (Playwright, Desktop und Handy).
 
@@ -80,6 +81,7 @@ Diagramm aller Varianten, Gesamtfassade per Dropdown, Vergleich zweier Konfigura
 ## Tests
 ```bash
 node tests/bauphysik.test.js  # U-Werte und Dämmdicken gegen Handrechnung
+node tests/gebaeude.test.js   # mehrere Außenwände: je Wand gleich Rechenkern, Summen, flächengewichtete Werte
 node tests/pdf.test.js        # PDF-Bericht (Aufbau, Zeichensatz, Querverweise)
 node tests/lca.test.js        # LCA-Rechnung gegen die Excel (22 Varianten) + Holz-Alu-Fenster gegen Handrechnung, 30/50 Jahre
 node tests/kunde.mjs <foto.png> [bildordner]   # einfacher Kundenablauf, Fehlerfall, Umschalter (Attrappe)

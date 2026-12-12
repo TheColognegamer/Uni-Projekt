@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.mjs",
     "start:mock": "node server.mjs --mock",
-    "test": "node tests/geometry.test.js && node tests/bauphysik.test.js && node tests/pdf.test.js && node tests/lca.test.js && node tests/kosten.test.js"
+    "test": "node tests/geometry.test.js && node tests/bauphysik.test.js && node tests/gebaeude.test.js && node tests/pdf.test.js && node tests/lca.test.js && node tests/kosten.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",

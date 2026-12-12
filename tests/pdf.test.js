@@ -27,4 +27,16 @@ const offs = [...pdf.slice(xref).matchAll(/(\d{10}) 00000 n/g)].map((m) => +m[1]
 offs.forEach((o, i) => assert.ok(pdf.slice(o).startsWith(`${i + 1} 0 obj`), 'Objekt ' + (i + 1)));
 assert.throws(() => erzeugen({}, B), /vollständiges Ergebnis/);
 require('fs').writeFileSync(require('os').tmpdir() + '/bericht-test.pdf', Buffer.from(erzeugen(r, B)));
+
+// 3) Bericht für mehrere Außenwände (Ergebnis von Gebaeude.berechne): jede Wand und jedes Fenster mit Größe
+const G = require('../src/gebaeude.js');
+const rg = G.berechne({ baujahr: 1962, geschosse: 4, gk: 'auto', uk: 'holz', rahmenanteil: 0.3, wahl: { rahmen: 'holz', verglasung: 'dreifach' }, waende: [
+  { id: 'a', name: 'Straßenseite', konstr: 'lochstein', dicke: 0.36, quelle: 'annahme', fassade: 220, fenster: Array.from({ length: 14 }, () => ({ b: 1.25, h: 1.5 })) },
+  { id: 'b', name: 'Hofseite', konstr: 'vollstein', dicke: 0.38, quelle: 'aufmass', aufmass: { aWand: 80, fenster: [{ b: 1.2, h: 1.4 }, { b: 0.6, h: 0.8 }] } },
+  { id: 'c', name: 'Giebel', konstr: 'lochstein', dicke: 0.30, quelle: 'annahme', fassade: 50, fenster: [] },
+] });
+const pg = Buffer.from(erzeugen(rg, B, { datum: '12.12.2026' })).toString('latin1');
+['Au\xdfenw\xe4nde im Bestand', 'Stra\xdfenseite', 'Hofseite', 'Giebel', 'Fensterliste je Au\xdfenwand', '0,60 m', '0,80 m', 'Plattendicke und Menge je Au\xdfenwand', 'teils Aufma\xdf']
+  .forEach((t) => assert.ok(pg.includes(t), 'Mehrwand-PDF enthält ' + t));
+require('fs').writeFileSync(require('os').tmpdir() + '/bericht-waende.pdf', Buffer.from(erzeugen(rg, B, { datum: '12.12.2026' })));
 console.log('Alle PDF-Tests bestanden.');

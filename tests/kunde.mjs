@@ -72,14 +72,21 @@ async function lauf(name, viewport, mobil) {
   const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 8000 }).catch(() => null), pg.click('[data-datei="2"]')]);
   ok(dl && /\.csv$/i.test(dl.suggestedFilename()), `${name}: CSV-Download aus der einfachen Ansicht fehlgeschlagen (${dl && dl.suggestedFilename()})`);
   ok(!(await sichtbar(pg, '.topbar .tabs')), `${name}: Download hat in die Expertenansicht gewechselt`);
-  const ziele = [['0', 'tabLcc', '#lccAnnahmen'], ['1', 'tabLca', null], ['2', 'tabLcc', null], ['4', 'tabLcc', '#lccAnnahmen']];
-  for (const [i, tab, det] of ziele) {
-    await pg.click(`[data-mehr="${i}"]`); await pg.waitForTimeout(250);
-    ok(await sichtbar(pg, `#${tab}`) && await sichtbar(pg, '.topbar .tabs'), `${name}: Punkt ${i} öffnet ${tab} nicht`);
+  const ziele = [['0', 'tabLcc', 'kEinLcc', '#lccAnnahmen'], ['1', 'tabLca', 'kEinLca', null], ['2', 'tabLcc', 'kEinLcc', null], ['4', 'tabLcc', 'kEinLcc', '#lccAnnahmen']];
+  for (const [i, tab, ein, det] of ziele) {
+    await pg.click(`[data-mehr="${i}"]`); await pg.waitForTimeout(400);
+    ok(await sichtbar(pg, `#${ein} #${tab}`) && !(await sichtbar(pg, '.topbar .tabs')), `${name}: Punkt ${i}: ${tab} nicht in der einfachen Ansicht eingebettet`);
     if (det) ok(await pg.$eval(det, (d) => d.open), `${name}: Punkt ${i}: ${det} nicht aufgeklappt`);
-    await pg.click('#modeBtn'); await pg.waitForTimeout(200);
-    ok(await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])', { timeout: 5000 }).then(() => true, () => false), `${name}: Rückschalten zeigt das Ergebnis nicht mehr`);
   }
+  // Zins in der eingebetteten Kostenansicht ändern: Karte mit dem Preis folgt
+  const preisVor = await pg.textContent('.k-card .k-preis');
+  await pg.fill('#kEinLcc [data-p=zins]', '9'); await pg.keyboard.press('Tab'); await pg.waitForTimeout(500);
+  ok((await pg.textContent('.k-card .k-preis')) !== preisVor, `${name}: Zins in der eingebetteten Kostenansicht ändert die Karte nicht (${preisVor})`);
+  ok((await pg.$$eval('.k-wand', (e) => e.length)) >= 1 && /Dämmdicke \d+ cm/.test(await pg.textContent('.k-wand')), `${name}: Karte je Außenwand mit Dämmdicke fehlt`);
+  await pg.click('#modeBtn'); await pg.waitForTimeout(250);
+  ok(await sichtbar(pg, '.topbar .tabs') && !(await pg.$('#kEinLcc #tabLcc')), `${name}: Reiter kommen in der Expertenansicht nicht zurück`);
+  await pg.click('#modeBtn'); await pg.waitForTimeout(250);
+  ok(await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])', { timeout: 5000 }).then(() => true, () => false), `${name}: Rückschalten zeigt das Ergebnis nicht mehr`);
   // Breite angeben ändert die Rechnung und die Genauigkeitsangabe
   const preis1 = cards[0].p;
   await pg.click('.k-dots li[data-n="1"]'); await pg.fill('#kBreite', '12'); await pg.click('#kWeiter');

@@ -202,3 +202,15 @@ body:not(.experte) .topbar-in { min-height: 56px; }
 .k-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 10px 0 0; font-size: 13.5px; color: var(--fg-2); }
 .k-fuss .k-link { font-size: inherit; }
 .k-co2-block .k-links { margin-top: 14px; }
+
+body:not(.experte) .k-ein-body .tab { display: block !important; }
+.k-ein { margin-top: 12px; border-radius: var(--r-l, 16px); background: var(--surface, #fff); box-shadow: var(--shadow-1); }
+.k-ein > summary { cursor: pointer; padding: 14px 18px; font-weight: 600; }
+.k-ein-body { padding: 0 6px 12px; }
+.k-waende { margin-top: 24px; }
+.k-waende h3 { font-size: 18px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 8px; }
+.k-wand { padding: 14px 16px; margin-top: 10px; border-radius: var(--r-l, 16px); background: var(--surface, #fff); box-shadow: var(--shadow-1); }
+.k-wand-kopf { display: flex; justify-content: space-between; gap: 8px; }
+.k-wand-kopf span { color: var(--fg-2); font-size: 13px; }
+.k-wand p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
+.k-wand-co2 { color: var(--fg-2); }

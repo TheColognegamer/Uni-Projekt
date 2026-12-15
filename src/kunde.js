@@ -52,7 +52,7 @@
   const lese = () => { try { return localStorage.getItem('experte') === '1'; } catch { return false; } };
   const merke = (on) => { try { localStorage.setItem('experte', on ? '1' : '0'); } catch { /* ohne Speicher ok */ } };
   function modus(experte) {
-    if (experte) swZurueck();
+    if (experte) { swZurueck(); einZurueck(); }
     document.body.classList.toggle('experte', experte);
     $('modeBtn').textContent = experte ? 'Einfache Ansicht' : 'Expertenansicht';
     merke(experte);
@@ -426,12 +426,43 @@ new MutationObserver(flaecheFelderAbgleichen).observe(document.getElementById('s
     if (ansicht) ansicht.click();
     if (!war) { modus(false); if (vorher) vorher.click(); }
   }
+  // Die Reiter LCC und LCA (Module von Rebecca und Iris) werden unverändert in das Ergebnis der einfachen Ansicht gehängt, damit
+  // Zins, Zeitraum, Preisliste, eigene Aufbauten usw. dort bedient werden können. Beim Wechsel zur Expertenansicht kommen sie zurück.
+  var EIN = { lcc: { tab: 'tabLcc', det: 'kEinLcc' }, lca: { tab: 'tabLca', det: 'kEinLca' } };
+  var platz = {};
+  function einZurueck() {
+    if (!EIN) return;
+    const f = document.activeElement; if (f && f.closest && f.closest('.k-ein-body') && f.blur) f.blur();   // blur löst sonst ein Neuzeichnen mitten im Verschieben aus
+    Object.keys(EIN).forEach((k) => {
+      const p = $(EIN[k].tab), d = $(EIN[k].det); if (d) d.open = false;
+      if (p && platz[k] && platz[k].parentNode && p.parentNode !== platz[k].parentNode) { platz[k].parentNode.insertBefore(p, platz[k].nextSibling); p.hidden = true; }
+    });
+  }
+  function einbetten(key, anker) {
+    const e = EIN[key], det = $(e.det), p = $(e.tab); if (!det || !p) return;
+    const body = det.querySelector('.k-ein-body');
+    det.open = true;
+    if (p.parentNode !== body) {
+      if (!platz[key]) { platz[key] = document.createComment('k-ein-' + key); p.parentNode.insertBefore(platz[key], p); }
+      const btn = document.querySelector(`.tabs [data-tab=${e.tab}]`); if (btn) btn.click();   // Reiter rendert sich beim Öffnen
+      body.appendChild(p);
+    }
+    Object.keys(EIN).forEach((k) => { const q = $(EIN[k].tab); if (q && q.parentNode && q.parentNode.classList.contains('k-ein-body')) q.hidden = false; });
+    let n = 0;
+    const suche = () => {
+      const d = anker ? document.querySelector(anker) : det;
+      if (d) { if (d.tagName === 'DETAILS') d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+      else if (++n < 20) setTimeout(suche, 50);
+    };
+    suche();
+  }
+  document.addEventListener('toggle', (ev) => { const d = ev.target; if (d && d.classList && d.classList.contains('k-ein') && d.open) { const k = d.id === 'kEinLcc' ? 'lcc' : 'lca'; if (!d.querySelector('.k-ein-body').children.length) einbetten(k); } }, true);
   const MEHR = [
-    ['Zins, Zeitraum und Preissteigerung ändern', 'Betrachtungszeitraum, Zinssatz, Preissteigerung und Nutzungsdauern einstellen.', () => inReiter('tabLcc', '#lccAnnahmen')],
-    ['Eigene Aufbauten und Fenster wählen', 'Dämmstoff, Putz oder Bekleidung, Rahmen und Verglasung frei wählen, zwei Aufbauten vergleichen.', () => inReiter('tabLca')],
-    ['Preisliste im Detail', 'Alle Kostenpositionen je Variante, Zahlungsplan und Dämmdicken.', () => inReiter('tabLcc', '#lccDetail')],
+    ['Zins, Zeitraum und Preissteigerung ändern', 'Betrachtungszeitraum, Zinssatz, Preissteigerung und Nutzungsdauern einstellen.', () => einbetten('lcc', '#lccAnnahmen')],
+    ['Eigene Aufbauten und Fenster wählen', 'Dämmstoff, Putz oder Bekleidung, Rahmen und Verglasung frei wählen, zwei Aufbauten vergleichen.', () => einbetten('lca')],
+    ['Preisliste im Detail', 'Alle Kostenpositionen je Variante, Zahlungsplan und Dämmdicken.', () => einbetten('lcc', '#lccDetail')],
     ['Von Hand nachmessen', 'Wand, Fenster und Maßstab selbst setzen oder die erkannten Flächen korrigieren.', () => inReiter('tabAufmass')],
-    ['Quellen und Annahmen', 'Datengrundlagen, Annahmen und was nicht enthalten ist, zur Nachprüfung.', () => inReiter('tabLcc', '#lccAnnahmen')],
+    ['Quellen und Annahmen', 'Datengrundlagen, Annahmen und was nicht enthalten ist, zur Nachprüfung.', () => einbetten('lcc', '#lccAnnahmen')],
   ];
   const MEHR_DATEIEN = [
     ['PDF Sanierung', () => { if (window.SanierungUI && window.SanierungUI.pdf) window.SanierungUI.pdf(); else inReiter('tabSanierung'); }],
@@ -443,19 +474,49 @@ new MutationObserver(flaecheFelderAbgleichen).observe(document.getElementById('s
   const dLink = (i) => `<button type="button" class="k-link" data-datei="${i}">${esc(MEHR_DATEIEN[i][0])}</button>`;
   const linkZeile = (...l) => `<p class="k-links">${l.join('<span aria-hidden="true"> · </span>')}</p>`;
 
+  // ---------- Ergebnis je Außenwand (Daten aus dem Modul Sanierung; Kosten und CO₂ anteilig nach Wandfläche) ----------
+  function waendeBlock(r) {
+    const san = SU().ergebnis(), ws = (san && san.waende) || [], B = window.Bauphysik;
+    const g = r && zulaessigeLcc(r)[0]; if (!ws.length || !g || !B) return '';
+    const mehr = ws.length > 1, T = r.zeitraum;
+    const netto = (w) => (w.netto_m2 > 0 ? w.netto_m2 : 0), summe = ws.reduce((a, w) => a + netto(w), 0) || 1;
+    const L = window.LcaUI && window.LcaUI.kurzuebersicht ? window.LcaUI.kurzuebersicht() : null;
+    const dm = (m) => num(m * 100, Math.round(m * 1000) % 10 ? 1 : 0);
+    const karte = (w) => {
+      const anteil = netto(w) / summe, v = w.varianten.find((x) => x.system === g.system && x.daemmstoff === g.daemmstoff);
+      const aufbau = w.bestand && B.WANDKONSTRUKTIONEN[w.bestand.konstruktion] ? B.WANDKONSTRUKTIONEN[w.bestand.konstruktion].name.replace(/:.*/, '') : '–';
+      const co2 = mehr && L && L.varianten ? L.varianten.map((x) => `${esc(x.kurzname)} ${num((x.r[co2Jahre] || x.r[T] || { opak: 0 }).opak * anteil / 1000, 1)} t`).join(' · ') : '';
+      return `<article class="k-wand"><div class="k-wand-kopf"><b>${w.nr} · ${esc(w.name)}</b><span>${w.quelle === 'aufmass' ? 'Foto-Aufmaß' : 'geschätzt'}</span></div>
+        <p>${esc(aufbau)} · Wandstärke ${dm(w.dicke_m)} cm · U-Wert heute ${w.bestand ? num(w.bestand.u, 2) : '–'} · Wand netto ${num(netto(w), 1)} m² · ${w.fenster.length} Fenster</p>
+        <p>${v ? `<b>Dämmdicke ${num(v.d * 100, 0)} cm</b> (${esc(NAME[g.id] || g.name)})` : 'Für diese Wand gibt es die gezeigte Variante nicht.'}${mehr ? ` · Kosten über ${T} Jahre anteilig ca. ${eur(g.gesamt.summe * anteil)}` : ''}</p>
+        ${co2 ? `<p class="k-wand-co2">CO₂ der Wand über ${co2Jahre} Jahre anteilig: ${co2}</p>` : ''}</article>`;
+    };
+    return `<section class="k-waende"><h3>Ihre Außenwände</h3>${mehr ? '<p class="k-klein">Kosten und CO₂ sind anteilig nach der Wandfläche verteilt; die Module rechnen das Gebäude insgesamt.</p>' : ''}${ws.map(karte).join('')}</section>`;
+  }
+  function kostenZeigen(r) {
+    const k = $('kKosten'); if (!k || !r || !zulaessigeLcc(r).length) return;
+    k.innerHTML = lccBlock(r); $('kWandKarten').innerHTML = waendeBlock(r);
+  }
+  let lccLetztes = null;
+  window.addEventListener('lcc', (e) => { lccLetztes = e.detail; if (schritt === 'ergebnis') setTimeout(() => kostenZeigen(e.detail), 0); });
+  document.addEventListener('change', (e) => { if (schritt === 'ergebnis' && e.target.closest && e.target.closest('#tabLca')) setTimeout(() => { co2Zeigen(); if (lccLetztes) kostenZeigen(lccLetztes); }, 120); }, true);
   let ergebnisKlicks = false;
   function ergebnis(erg) {
     const st = window.AufmassUI.status(), san = window.SanierungUI.ergebnis();
     const genau = st.art === 'width' ? 'ca. ±5 %' : 'ca. ±15 %';
     const fuss = st.demo ? 'Beispielrechnung für ein Musterhaus mit vorgegebenen Flächen, kein echtes Foto. Für Ihr Haus brauchen Sie ein eigenes Foto.' : `Richtwerte, netto, Preisstand 2026 für Köln. Die Genauigkeit der Flächen liegt bei ${genau}. Für einen verbindlichen Preis brauchen Sie ein Angebot.`;
     const geb = san.gebaeude || {};
+    einZurueck();
     $('kErgebnis').innerHTML = `
       <div class="k-kopf"><h2>Ihr Ergebnis</h2>
         <p>Für ${num(san.bezugsflaeche_m2)} m² Außenwand${san.waende && san.waende.length > 1 ? ` (${san.waende.length} Wände)` : ''}, Baujahr ${geb.baujahr}, ${geb.geschosse} Geschosse. Fenster sind in den Kosten nicht enthalten.</p></div>
       ${san.waende && san.waende.length > 1 ? `<p class="k-wand-liste">${san.waende.map((x) => `${esc(x.name)}: ${num(x.netto_m2)} m²`).join(' · ')}</p>` : ''}
-      ${lccBlock(erg)}
+      <div id="kKosten">${lccBlock(erg)}</div>
       ${linkZeile(mLink(0), mLink(2), dLink(0))}
+      <details class="k-ein" id="kEinLcc"><summary>Kosten einstellen und im Detail</summary><div class="k-ein-body"></div></details>
+      <div id="kWandKarten">${waendeBlock(erg)}</div>
       <div id="kCo2"></div>
+      <details class="k-ein" id="kEinLca"><summary>CO₂-Bilanz mit eigenen Aufbauten und Fenstern</summary><div class="k-ein-body"></div></details>
       <p class="k-fuss">${fuss} ${mLink(4)}</p>
       <div class="k-aktionen"><button type="button" class="btn" id="kAendern">Angaben ändern</button><button type="button" class="btn" id="kNeu">Neues Foto</button><button type="button" class="btn btn-quiet" id="kDetails">Alle Zahlen ansehen</button></div>`;
     if (!ergebnisKlicks) {

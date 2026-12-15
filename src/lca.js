@@ -11,7 +11,9 @@
   'use strict';
   const D = typeof module !== 'undefined' && module.exports ? require('./lca-data.js') : root.LcaDaten;
 
-  /** Anzahl Austausche im Betrachtungszeitraum T (Jahre) bei Nutzungsdauer rsl (Jahre). */
+  /** Anzahl Austausche im Betrachtungszeitraum T (Jahre) bei Nutzungsdauer rsl (Jahre).
+   *  Regel nach QNG/BNB (aufrunden): n = AUFRUNDEN(T / rsl) − 1, bei ganzen Jahren gleich ABRUNDEN((T − 1) / rsl).
+   *  Stimmt mit Spalte „Austauschzyklen“ der BBSR-Tabelle 2026 überein (z. B. 45 a -> 1 Austausch in 50 a). */
   function austausch(T, rsl) {
     if (!(T > 0)) throw new Error('Betrachtungszeitraum muss > 0 sein');
     if (!(rsl > 0)) throw new Error('Nutzungsdauer muss > 0 sein');
@@ -172,7 +174,13 @@
     return out;
   }
 
-  const api = { austausch, fensterGeometrie, menge, schichtGwp, aufbau, bilanz, fassadenVarianten, fensterVarianten, fassadenName, fensterName, jeZeitraum, gesamt, NAME };
+  /** Einstufung einer Variante (Standard / weitere / ungewöhnlich) aus lca-data.js. */
+  function einstufung(id) {
+    const e = D.EINSTUFUNG && D.EINSTUFUNG[id];
+    return e ? { typ: e.typ, grund: e.grund || '' } : { typ: 'weitere', grund: '' };
+  }
+
+  const api = { einstufung, austausch, fensterGeometrie, menge, schichtGwp, aufbau, bilanz, fassadenVarianten, fensterVarianten, fassadenName, fensterName, jeZeitraum, gesamt, NAME };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Lca = api;
 })(typeof self !== 'undefined' ? self : this);

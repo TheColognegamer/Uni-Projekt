@@ -8,7 +8,7 @@
   const CP = { '€': 128, '‚': 130, 'ƒ': 131, '„': 132, '…': 133, '†': 134, '‡': 135, 'ˆ': 136, '‰': 137, 'Š': 138, '‹': 139, 'Œ': 140, 'Ž': 142,
     '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151, '˜': 152, '™': 153, 'š': 154, '›': 155, 'œ': 156, 'ž': 158, 'Ÿ': 159 };
   // nicht darstellbare Zeichen ersetzen
-  const ERSATZ = { '≤': '<=', '≥': '>=', '→': '->', '←': '<-', '≈': 'ca. ', 'Δ': 'Delta ', 'λ': 'Lambda ', 'ψ': 'Psi ', '₂': '2', '✓': 'ja', '✗': 'nein', '✕': 'x', '⚠': '!', 'ℹ': 'i', ' ': ' ', ' ': ' ' };
+  const ERSATZ = { '≤': '<=', '≥': '>=', '→': '->', '←': '<-', '≈': 'ca.', '−': '-', '◇': '*', 'Δ': 'Delta ', 'λ': 'Lambda ', 'ψ': 'Psi ', '₂': '2', '✓': 'ja', '✗': 'nein', '✕': 'x', '⚠': '!', 'ℹ': 'i', ' ': ' ', ' ': ' ' };
 
   function winAnsi(str) {
     let out = '';
@@ -65,6 +65,14 @@
       this.cur.push(`${rgb(o.fill || '#eeeeee')} rg ${num(x)} ${num(this.H - y - h)} ${num(w)} ${num(h)} re f`);
       return this;
     }
+    /** JPEG-Bild einbetten. bild = { jpeg: Binärstring (latin1) der JPEG-Datei, pw, ph: Pixelmaße }. */
+    image(x, y, w, h, bild) {
+      this.images = this.images || [];
+      let i = this.images.indexOf(bild);
+      if (i < 0) { this.images.push(bild); i = this.images.length - 1; }
+      this.cur.push(`q ${num(w)} 0 0 ${num(h)} ${num(x)} ${num(this.H - y - h)} cm /Im${i + 1} Do Q`);
+      return this;
+    }
     /** PDF als Uint8Array */
     output(meta = {}) {
       const objs = [];
@@ -72,10 +80,15 @@
       const cat = add(''), pages = add('');
       const f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
       const f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+      const bilder = (this.images || []).map((b) => add(`<< /Type /XObject /Subtype /Image /Width ${b.pw} /Height ${b.ph} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${b.jpeg.length} >>
+stream
+${b.jpeg}
+endstream`));
+      const xobj = bilder.length ? ` /XObject << ${bilder.map((n, i) => `/Im${i + 1} ${n} 0 R`).join(' ')} >>` : '';
       const kids = this.pages.map((ops) => {
         const body = ops.join('\n');
         const c = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
-        return add(`<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${num(this.W)} ${num(this.H)}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${c} 0 R >>`);
+        return add(`<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${num(this.W)} ${num(this.H)}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${xobj} >> /Contents ${c} 0 R >>`);
       });
       objs[cat - 1] = `<< /Type /Catalog /Pages ${pages} 0 R >>`;
       objs[pages - 1] = `<< /Type /Pages /Kids [${kids.map((k) => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;

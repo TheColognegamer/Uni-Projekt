@@ -68,7 +68,7 @@ Der Schlüssel gehört nur in die `.env` auf dem eigenen Rechner. Nie weitergebe
 - **Zeitraum der Folgekosten** steht in der Excel nicht.
 - **Holz oder Aluminium bei Unterkonstruktion und Bekleidung:** nur ein Preis (Faserzement) vorhanden.
 - **Brandschutz** prüft nur den Dämmstoff, nicht die Bekleidung (Holz in Gebäudeklasse 4–5 wäre kritisch).
-- Das **WDVS** wird im 50-Jahre-Vergleich einmal komplett erneuert (Nutzungsdauer 30 Jahre). Das bestimmt das Ergebnis stark.
+- **Nutzungsdauern** nach BBSR-Tabelle (Stand 13.03.2026, seit 07.12.2026 hier): WDVS ≥ 50 Jahre, nur Putz (45 a) und Verglasung (30 a) werden im 50-Jahre-Vergleich ersetzt. Holzbekleidung ≥ 50 a gilt nur nach Fachregel FR01 (sonst 30 a). Das Ergebnis hängt weiter an diesen Annahmen.
 
 ## Tests (optional)
 ```bash

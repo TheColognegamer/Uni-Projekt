@@ -14,7 +14,7 @@ Die Expertenansicht enthält alle Module, vier Reiter:
 | **LCA** | GWP-Vergleich WDVS/VHF/Fenster für 30 und 50 Jahre (ÖKOBAUDAT) | `src/lca*.js` |
 | **Empfehlung** | Kosten (Excel), Qualität, Treibhausgase; drei Empfehlungen: Premium, Preis-Leistung, Umweltfreundlichste | `src/kosten*.js` |
 
-Datenfluss: Aufmaß ─`flaechen`→ Sanierung ─`sanierung`→ LCA und Kosten/Empfehlung. Schnittstellen: `docs/schnittstelle-aufmass.md`, `docs/schnittstelle-sanierung.md`, `docs/schnittstelle-kosten.md`. Gemeinsames Aussehen: `src/design.css` (`docs/design-system.md`).
+Datenfluss: Aufmaß ─`flaechen`→ Sanierung ─`sanierung`→ LCA und Kosten/Empfehlung. Schnittstellen: `docs/schnittstelle-aufmass.md`, `docs/schnittstelle-sanierung.md`, `docs/schnittstelle-lca.md`, `docs/schnittstelle-kosten.md`. Gemeinsames Aussehen: `src/design.css` (`docs/design-system.md`).
 Hinweis: Die Module Sanierung und LCA wurden aus den Branches `claude/arbeitsbereich` und `LCA-Berechnung` **kopiert** (nur gelesen, dort wurde nichts verändert). Weiterentwicklung dort muss hier nachgezogen werden.
 
 **Für das Team:** Schritt-für-Schritt-Anleitung zum Ausprobieren in `docs/anleitung-team.md`.
@@ -75,15 +75,16 @@ Oben rechts im Reiter „Sanierung“ wird zwischen **Einfach** und **Experte** 
 ## LCA · CO₂-Vergleich (Reiter „LCA“)
 GWP-total (A1–A3 + B4 + C3 + C4, DIN EN 15804+A2 / DIN EN 15978) aller Fassadenvarianten (6 WDVS, 12 VHF) und Fenster (6: Holz, Holz-Alu, PVC × 2-/3-fach, wie im Modul Sanierung) für 30 und 50 Jahre, mit ÖKOBAUDAT-2024-II-Daten. Holz-Alu ist mangels generischem Datensatz als Holzrahmen + Alu-Deckschale angenähert.
 Flächen und Dämmdicken (gleiches U = 0,24 nach GModG) kommen aus dem Modul Sanierung (Ereignis `sanierung`).
-Diagramm aller Varianten, Gesamtfassade per Dropdown, Vergleich zweier Konfigurationen mit Wandskizze und Vor-/Nachteilen, aufklappbare Annahmen, PDF-Export.
-**Annahmen ändern** (z. B. Nutzungsdauern nach BBSR): nur in `src/lca-data.js`, danach `node tests/lca.test.js`. Grundlage: `docs/LCA_Fassadensanierung_WDVS_VHF.xlsx` (Iris). Die App liest die Excel nicht ein; Werte sind in `src/lca-data.js` übertragen, der Test vergleicht gegen die Excel-Ergebnisse. Änderungen daher in beiden nachziehen.
+Zwei Ansichten: Fassaden-Konfigurator (zuerst eine Konfiguration; zwei Vorlagen zur Wahl: Beispiel WDVS mit EPS und Beispiel VHF in Holzbauweise wie im Modul Kosten; Ring Wand/Fenster, grünes Emissionsfeld, Wand- und Fensterschnitt, einklappbare Merkmale, Ergebnistabelle je Schicht und nur die verwendeten Datensätze; Knopf „Variantenvergleich“ fügt Konfiguration B hinzu, beide Karten zeilengleich) und Aufbau-Varianten Übersicht (Diagramme Wand und Fenster mit Filtern und Bezug je m²/gesamt, Aufbau-Bild der Variante rechts beim Überfahren oder Anklicken, vollständige Ergebnistabelle mit CSV, alle Annahmen und Datensätze). Nicht zulässige Varianten (Brandschutz, Uw) sind in den Diagrammen ausgeblendet und benannt, in Auswahllisten und Tabellen rot markiert. PDF-Export am Ende der Seite, wahlweise nur für eine Konfiguration oder als Gesamtbericht, jeweils mit Ring, Emissionsfeld, Wandaufbau und Fensterbild.
+**Nutzungsdauern** nach BBSR-Tabelle „Nutzungsdauern von Bauteilen“, Stand 13.03.2026 ([nachhaltigesbauen.de](https://www.nachhaltigesbauen.de/austausch/nutzungsdauern-von-bauteilen/)), mit Code je Schicht; „≥ 50“ wird als 50 a gerechnet, Holzbekleidung nach Fachregel FR01. Die Excel rechnet mit denselben Daten (graues EPS, BBSR 2026, Holz-Alu-Fenster); der Test gleicht alle 24 Varianten mit den Excel-Werten ab und prüft die BBSR-Werte zusätzlich per Handrechnung.
+**Annahmen ändern:** nur in `src/lca-data.js`, danach `node tests/lca.test.js`. Grundlage: `docs/LCA_Fassadensanierung_WDVS_VHF.xlsx` (Iris). Die App liest die Excel nicht ein; Werte sind in `src/lca-data.js` übertragen, der Test vergleicht gegen die Excel-Ergebnisse. Änderungen daher in beiden nachziehen.
 
 ## Tests
 ```bash
 node tests/bauphysik.test.js  # U-Werte und Dämmdicken gegen Handrechnung
 node tests/gebaeude.test.js   # mehrere Außenwände: je Wand gleich Rechenkern, Summen, flächengewichtete Werte
 node tests/pdf.test.js        # PDF-Bericht (Aufbau, Zeichensatz, Querverweise)
-node tests/lca.test.js        # LCA-Rechnung gegen die Excel (22 Varianten) + Holz-Alu-Fenster gegen Handrechnung, 30/50 Jahre
+node tests/lca.test.js        # LCA-Rechnung gegen die Excel (24 Varianten), 30/50 Jahre
 node tests/kunde.mjs <foto.png> [bildordner]   # einfacher Kundenablauf, Fehlerfall, Umschalter (Attrappe)
 node tests/kosten.test.js     # Kosten und Empfehlung gegen die Excel (Blatt LCC) und Invarianten
 node tests/szenarien.test.js  # fünf erfundene Gebäude: Handrechnung, Invarianten, Größenordnungen (Kette U-Wert → LCA)

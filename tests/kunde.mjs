@@ -45,10 +45,13 @@ async function lauf(name, viewport, mobil) {
   // Aufmaß trifft ein, während „Fläche und Fenster“ offen ist: Felder zeigen die gemessenen Werte, nicht die alten Vorgaben
   await pg.fill('#wBaujahr', '1956');
   for (let k = 0; k < 20 && (await swSchritt(pg)) !== 'flaeche'; k++) { if ((await swSchritt(pg)) === 'dicke') await pg.fill('#wDicke', '36.5'); await pg.click('#wWeiter'); await pg.waitForTimeout(60); }
-  await pg.focus('#wFassade');
-  await pg.evaluate(() => { const U = window.SanierungUI; U.setzeWand(0, { fassade: 78.9, fenster: Array.from({ length: 7 }, () => ({ b: 1.7, h: 1.2 })) }); U.waende()[0].quelle = 'aufmass'; window.dispatchEvent(new CustomEvent('sanierung', { detail: U.ergebnis() })); });
-  await pg.waitForTimeout(150);
-  ok((await pg.inputValue('#wFassade')) === '78.9' && (await pg.inputValue('#wAnz')) === '7', `${name}: Felder zeigen nach dem Aufmaß nicht die gemessenen Werte (${await pg.inputValue('#wFassade')} / ${await pg.inputValue('#wAnz')})`);
+  // Neues Aufmaß (78,8 m², 7 Fenster) trifft ein, danach wieder das ursprüngliche; die Felder müssen jeweils die gemessenen Werte zeigen
+  const aufm = (a) => pg.evaluate((d) => window.dispatchEvent(new CustomEvent('flaechen', { detail: { aWand: d.aWand, wand: 0, fenster: d.fenster } })), a);
+  const alt = await pg.evaluate(() => { const a = window.SanierungUI.waende()[0].aufmass; return { aWand: a.aWand, fenster: a.fenster.map((f) => ({ ...f })) }; });
+  await aufm({ aWand: 78.8, fenster: Array.from({ length: 7 }, () => ({ b: 1.7, h: 1.2 })) }); await pg.waitForTimeout(150);
+  ok((await pg.inputValue('#wFassade')) === '78.8' && (await pg.inputValue('#wAnz')) === '7', `${name}: Felder zeigen nach dem Aufmaß nicht die gemessenen Werte (${await pg.inputValue('#wFassade')} / ${await pg.inputValue('#wAnz')})`);
+  await aufm(alt); await pg.waitForTimeout(150);
+  ok((await pg.inputValue('#wFassade')) === String(Math.round(alt.aWand * 10) / 10) && (await pg.inputValue('#wAnz')) === String(alt.fenster.length), `${name}: Felder zeigen nach dem zweiten Aufmaß nicht die gemessenen Werte`);
   await abfrage(pg);
   ok(!(await pg.isVisible('#tabSanierung')), `${name}: Reiter Sanierung in der einfachen Ansicht sichtbar`);
   const cards = await pg.$$eval('.k-card', (e) => e.map((x) => ({ t: x.querySelector('h3').textContent, l: [...x.querySelectorAll('.k-label')].map((y) => y.textContent).join(' + '), p: x.querySelector('.k-preis').textContent })));

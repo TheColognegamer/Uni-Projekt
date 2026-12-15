@@ -39,13 +39,53 @@
   const eur = (x) => Math.round(x / 10) * 10 >= 1000 ? (Math.round(x / 100) * 100).toLocaleString('de-DE') + ' €' : Math.round(x).toLocaleString('de-DE') + ' €';
   const num = (x, d = 0) => x.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 
-  function zeige(s) {
+  // Zurück: Knopf, Fortschrittspunkte und die Zurück-Taste von Browser/Handy führen alle über den Verlauf (history).
+  // Nur Start, Angaben und Ergebnis sind Einträge; Analyse und Fehler liegen über dem aktuellen Eintrag.
+  const VERLAUF = ['start', 'fragen', 'ergebnis'];
+  let eintraege = ['start'], pos = 0, hatDaten = false;
+  try { history.scrollRestoration = 'manual'; history.replaceState({ k: 'start', i: 0 }, ''); } catch { /* ohne Verlauf ok */ } // Scrollen übernimmt anzeigen()
+  function anzeigen(s) {
     schritt = s;
     root.querySelectorAll('.k-step').forEach((el) => { el.hidden = el.dataset.step !== s; });
     const n = { start: 1, analyse: 1, fehler: 1, fragen: 2, ergebnis: 3 }[s];
-    root.querySelectorAll('.k-dots li').forEach((li) => { const i = +li.dataset.n; li.classList.toggle('is-active', i === n); li.classList.toggle('is-done', i < n); });
+    root.querySelectorAll('.k-dots li').forEach((li) => {
+      const i = +li.dataset.n, fertig = i < n && (i === 1 || hatDaten);
+      li.classList.toggle('is-active', i === n); li.classList.toggle('is-done', i < n);
+      if (fertig) { li.setAttribute('role', 'button'); li.tabIndex = 0; li.title = 'Zurück zu diesem Schritt'; } else { li.removeAttribute('role'); li.removeAttribute('tabindex'); li.removeAttribute('title'); }
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+  function zeige(s) {
+    if (VERLAUF.includes(s)) {
+      const frueher = eintraege.slice(0, pos).lastIndexOf(s);
+      if (frueher >= 0) { history.go(frueher - pos); return; } // rückwärts: wie die Zurück-Taste, die Anzeige folgt in popstate
+      if (eintraege[pos] !== s) {
+        eintraege = eintraege.slice(0, pos + 1).concat(s); pos++;
+        try { history.pushState({ k: s, i: pos }, ''); } catch { /* ohne Verlauf ok */ }
+      }
+    }
+    anzeigen(s);
+  }
+  window.addEventListener('popstate', (e) => {
+    const st = e.state;
+    if (!st || typeof st.i !== 'number' || !VERLAUF.includes(st.k)) return;
+    pos = st.i; eintraege[pos] = st.k;
+    let s = st.k;
+    if (s !== 'start' && !hatDaten) s = 'start';
+    if (s === 'ergebnis' && $('kWeiter').disabled) s = 'fragen';
+    if (s !== st.k) { eintraege[pos] = s; try { history.replaceState({ k: s, i: pos }, ''); } catch { /* ohne Verlauf ok */ } }
+    if (s === 'ergebnis') { schritt = 'ergebnis'; $('kWeiter').click(); return; } // vorwärts: mit den aktuellen Angaben neu rechnen
+    anzeigen(s);
+    if (s === 'fragen') { vorschau(); waendeListe(); }
+  });
+  const ZIEL = { 1: 'start', 2: 'fragen' };
+  function punktZurueck(e) {
+    const li = e.target.closest('.k-dots li[role=button]');
+    if (!li || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault(); zeige(ZIEL[li.dataset.n]);
+  }
+  root.querySelector('.k-dots').addEventListener('click', punktZurueck);
+  root.querySelector('.k-dots').addEventListener('keydown', punktZurueck);
 
   // ---------- Schritt 1: Foto ----------
   $('kSnap').addEventListener('click', () => $('snap').click());
@@ -86,6 +126,7 @@
     $('kBreitePflicht').hidden = !breitePflicht;
     $('kMock').hidden = !st.mock; $('kMock').textContent = st.demo ? 'Beispielhaus: Flächen sind vorgegeben' : 'Testmodus: Beispielwerte';
     pruefeFormular();
+    hatDaten = true;
     zeige('fragen');
     vorschau(); waendeListe();
   }
@@ -198,6 +239,7 @@
     return window.LccUI ? window.LccUI.ergebnis() : null;
   }
 
+  $('kZurueck').addEventListener('click', () => zeige('start'));
   $('kWeiter').addEventListener('click', () => {
     const erg = berechnen();
     if (!erg || !zulaessigeLcc(erg).length) { $('kErgebnis').innerHTML = '<p class="k-hinweis">Für dieses Gebäude konnten wir keine passende Variante berechnen. Bitte die Angaben prüfen.</p>'; zeige('ergebnis'); return; }
@@ -299,7 +341,7 @@
       <p class="k-fuss">${fuss}</p>
       <div class="k-aktionen"><button type="button" class="btn" id="kAendern">Angaben ändern</button><button type="button" class="btn" id="kNeu">Neues Foto</button><button type="button" class="btn btn-quiet" id="kDetails">Alle Zahlen ansehen</button></div>`;
     $('kAendern').addEventListener('click', () => zeige('fragen'));
-    $('kNeu').addEventListener('click', () => { $('snap').value = ''; $('file').value = ''; nurEineWand(); zeige('start'); });
+    $('kNeu').addEventListener('click', () => { $('snap').value = ''; $('file').value = ''; nurEineWand(); hatDaten = false; zeige('start'); });
     $('kDetails').addEventListener('click', () => { modus(true); const t = document.querySelector('.tabs [data-tab=tabLcc]'); if (t) t.click(); });
     co2Zeigen();
     zeige('ergebnis');

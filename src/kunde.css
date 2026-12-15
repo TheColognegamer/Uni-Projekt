@@ -51,7 +51,13 @@ body:not(.experte) .topbar-in { min-height: 56px; }
 .k-wahl label:has(input:checked) { background: var(--brand-soft); box-shadow: 0 0 0 2px var(--brand); }
 .k-wahl b { display: block; font-weight: 600; } .k-wahl small { display: block; color: var(--fg-3); font-size: 13px; line-height: 1.35; margin-top: 1px; }
 .k-wahl input { margin-top: 3px; }
-#kWeiter { margin-top: 30px; width: 100%; }
+.k-weiter { display: flex; gap: 10px; margin-top: 30px; }
+.k-weiter .btn-lg { width: auto; }
+.k-weiter #kZurueck { flex: 0 0 auto; }
+#kWeiter { flex: 1 1 auto; min-width: 0; }
+.k-dots li[role=button] { cursor: pointer; }
+.k-dots li[role=button]:hover { color: var(--fg); }
+.k-dots li[role=button]:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 /* Ergebnis */
 .k-kopf { text-align: center; max-width: 36em; margin: 12px auto 32px; }

@@ -45,6 +45,16 @@ async function lauf(name, viewport, mobil) {
   const preis2 = await pg.$eval('.k-card .k-preis', (e) => e.textContent);
   ok(preis2 !== preis1, `${name}: Breite hat keinen Einfluss (${preis1} / ${preis2})`);
   ok(/±5 %/.test(await pg.$eval('.k-fuss', (e) => e.textContent)), `${name}: Genauigkeitsangabe für gemessene Breite fehlt`);
+  // Zurück: Zurück-Taste des Browsers/Handys, Fortschrittspunkte und Knopf „Zurück“; Angaben bleiben erhalten
+  const sicht = (st) => pg.waitForSelector(`.k-step[data-step=${st}]:not([hidden])`, { timeout: 5000 }).then(() => true, () => false);
+  await pg.goBack(); ok(await sicht('fragen') && (await pg.inputValue('#kDicke')) === '36.5' && (await pg.inputValue('#kBreite')) === '12', `${name}: Zurück-Taste führt nicht zu den Angaben (oder Angaben verloren)`);
+  await pg.goForward(); ok(await sicht('ergebnis') && (await pg.$eval('.k-card .k-preis', (e) => e.textContent)) === preis2, `${name}: Vorwärts-Taste zeigt das Ergebnis nicht wieder`);
+  await pg.click('.k-dots li[data-n="2"]'); ok(await sicht('fragen'), `${name}: Punkt „Angaben“ führt nicht zurück`);
+  await pg.click('#kZurueck'); ok(await sicht('start'), `${name}: Knopf Zurück führt nicht zum Start`);
+  await pg.goForward(); ok(await sicht('fragen') && await pg.$eval('#kPreview', (c) => c.width > 100), `${name}: nach Zurück fehlen Foto oder Angaben`);
+  await pg.click('#kWeiter'); ok(await sicht('ergebnis'), `${name}: nach Zurück kein Ergebnis`);
+  await pg.goBack(); await pg.goBack(); ok(await sicht('start'), `${name}: zweimal Zurück führt nicht zum Start`);
+  await pg.goForward(); await pg.goForward(); ok(await sicht('ergebnis'), `${name}: zweimal Vorwärts führt nicht zum Ergebnis`);
   // Umschalter Expertenansicht
   await pg.click('#modeBtn'); await pg.waitForTimeout(200);
   ok((await sichtbar(pg, '.topbar .tabs')) && (await sichtbar(pg, '#tabAufmass')) && !(await sichtbar(pg, '#kunde')), `${name}: Expertenansicht nicht sichtbar`);

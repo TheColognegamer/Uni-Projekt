@@ -80,6 +80,12 @@
         <canvas id="kPreview" aria-label="Ihr Foto mit erkannten Flächen"></canvas>
         <span id="kMock" class="badge warn" hidden>Testmodus: Beispielwerte</span>
         <p>Wand, Fenster und Türen wurden erkannt.</p>
+        <div class="k-waende" id="kWaende" aria-label="Ihre Außenwände">
+          <h3>Ihre Außenwände</h3>
+          <ul id="kWaendeListe"></ul>
+          <p class="k-klein">Für jede Seite des Hauses ein eigenes Foto. Die Empfehlung gilt dann für alle Wände zusammen.</p>
+          <div class="k-waende-cta"><button type="button" class="btn" id="kWandFoto">+ Weitere Außenwand fotografieren</button><button type="button" class="btn btn-quiet" id="kWandGalerie">aus der Galerie</button></div>
+        </div>
       </div>
       <div class="k-form">
         <h2>Ein paar Angaben zu Ihrem Haus</h2>
@@ -95,6 +101,7 @@
         </div>
         <div class="k-feld">
           <label>Wie ist die Wand gebaut?</label>
+          <p class="k-klein" id="kAlleWaende" hidden>Gilt für alle Außenwände. Einzeln ändern: Expertenansicht, Reiter „Sanierung“.</p>
           <div class="k-wahl">
             <label><input type="radio" name="kWand" value="mauerwerk" checked><span><b>Mauerwerk</b><small>Ziegel oder Stein. Auch wenn Sie unsicher sind.</small></span></label>
             <label><input type="radio" name="kWand" value="zweischalig"><span><b>Zweischalig</b><small>Klinker oder Verblender außen.</small></span></label>
@@ -108,7 +115,7 @@
           <p class="k-pflicht" id="kDickeFehler" hidden>Diese Wandstärke ist nicht möglich. Bitte 10 bis 100 cm eingeben.</p>
         </div>
         <div class="k-feld">
-          <label for="kBreite">Breite der Hauswand <span class="k-opt">optional</span></label>
+          <label for="kBreite"><span id="kBreiteText">Breite der Hauswand</span> <span class="k-opt">optional</span></label>
           <span class="field"><input id="kBreite" type="text" inputmode="decimal" placeholder="z. B. 10,5"><span class="unit">m</span></span>
           <p class="k-klein">Mit gemessener Breite wird die Berechnung genauer.</p>
           <p class="k-pflicht" id="kBreitePflicht" hidden>Bitte angeben: Die Größe ließ sich aus dem Foto nicht ableiten.</p>

@@ -92,6 +92,7 @@ node tests/gebaeude.test.js   # mehrere Außenwände: je Wand gleich Rechenkern,
 node tests/pdf.test.js        # PDF-Bericht (Aufbau, Zeichensatz, Querverweise)
 node tests/lca.test.js        # LCA-Rechnung gegen die Excel (24 Varianten), 30/50 Jahre
 node tests/kunde.mjs <foto.png> [bildordner]   # einfacher Kundenablauf, Fehlerfall, Umschalter (Attrappe)
+node tests/waende.mjs <foto.png> [bildordner]  # mehrere Außenwände: je Wand ein Foto, Kosten je Wand, Wechsel der Zielwand
 node tests/kosten.test.js     # Kosten und Empfehlung gegen die Excel (Blatt LCC) und Invarianten
 node tests/szenarien.test.js  # fünf erfundene Gebäude: Handrechnung, Invarianten, Größenordnungen (Kette U-Wert → LCA)
 node tests/szenarien-ui.mjs   # dieselben Szenarien durch die Oberfläche, Abgleich mit dem Rechenkern

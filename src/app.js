@@ -22,8 +22,58 @@
 
   function setHint(t) { $('hint').textContent = t; }
 
+  // ---------- Ein Aufmaß je Außenwand ----------
+  // Foto, Markierungen und Maßstab gehören zu der Wand, die im Modul Sanierung als Zielwand gewählt ist (SanierungUI.aufmassZiel()).
+  // Beim Wechsel der Zielwand wird der Stand der bisherigen Wand gemerkt und der Stand der neuen Wand geladen (oder ein leeres Aufmaß).
+  const STAND = {};
+  const FELDER = ['calW', 'calH', 'calL', 'autoW', 'autoD'];
+  const ziel = () => (window.SanierungUI && window.SanierungUI.aufmassZiel ? window.SanierungUI.aufmassZiel() : null);
+  S.wand = ziel();
+  function merkeStand() {
+    if (!S.wand) return;
+    if (!S.img) { delete STAND[S.wand]; return; }
+    STAND[S.wand] = {
+      img: S.img, name: S.name, iw: S.iw, ih: S.ih,
+      calib: { type: S.calib.type, pts: S.calib.pts.map((q) => [...q]) },
+      shapes: S.shapes.map((s) => ({ kind: s.kind, pts: s.pts.map((q) => [...q]) })),
+      auto: S.auto, autoScale: S.autoScale, det: S.det, scaleRange: S.scaleRange, fehler: S.fehler, t0: S.t0, t1: S.t1,
+      felder: Object.fromEntries(FELDER.map((id) => [id, $(id).value])),
+      amode: document.querySelector('input[name=amode]:checked').value, refs: $('refs').innerHTML,
+    };
+  }
+  function ladeStand(st) {
+    S.active = null; S.drag = null;
+    if (!st) {
+      Object.assign(S, { img: null, name: '', iw: 0, ih: 0, shapes: [], auto: null, autoScale: null, det: null, scaleRange: null, fehler: null, t0: null, t1: null });
+      S.calib = { type: S.calib.type, pts: [], H: null }; $('refs').innerHTML = '';
+      cv.width = 300; cv.height = 150; clearInterval(S.tick);
+      setHint('Für diese Außenwand gibt es noch kein Foto.');
+    } else {
+      Object.assign(S, { img: st.img, name: st.name, iw: st.iw, ih: st.ih, auto: st.auto, autoScale: st.autoScale, det: st.det, scaleRange: st.scaleRange, fehler: st.fehler, t0: st.t0, t1: st.t1 });
+      S.calib = { type: st.calib.type, pts: st.calib.pts.map((q) => [...q]), H: null };
+      S.shapes = st.shapes.map((s) => ({ kind: s.kind, pts: s.pts.map((q) => [...q]) }));
+      if (S.det) { const finde = (x) => (x ? S.shapes.find((s) => s.kind === x.kind && JSON.stringify(s.pts) === JSON.stringify(x.pts)) || null : null); S.det = { ...S.det, facade: finde(S.det.facade), door: finde(S.det.door) }; }
+      FELDER.forEach((id) => { $(id).value = st.felder[id]; });
+      const r = document.querySelector(`input[name=amode][value=${st.amode}]`); if (r) r.checked = true;
+      $('refs').innerHTML = st.refs;
+      cv.width = S.iw; cv.height = S.ih;
+      setHint('Aufmaß dieser Außenwand geladen.');
+    }
+    document.querySelector(`input[name=ctype][value=${S.calib.type}]`).checked = true;
+    updateTimer();
+  }
+  /** Zielwand prüfen und bei Wechsel das Aufmaß tauschen. Gibt true zurück, wenn gewechselt wurde. */
+  function wandWechsel() {
+    const z = ziel();
+    if (!z || z === S.wand) return false;
+    merkeStand(); S.wand = z; ladeStand(STAND[z]);
+    recompute(); draw();
+    return true;
+  }
+
   const MAX_EDGE = 2400; // Handyfotos (12 MP+) für Anzeige und Speicher verkleinern
   function loadImage(src, name, then) {
+    if (!wandWechsel()) merkeStand();
     const im = new Image();
     im.onload = () => {
       const k = Math.min(1, MAX_EDGE / Math.max(im.naturalWidth, im.naturalHeight));
@@ -151,6 +201,7 @@
       tueren: dims(doors), aTueren: ready ? doors.reduce((a, sh) => a + areaOf(sh.pts), 0) : NaN,
       aFassadeBrutto: haveWall ? aF : NaN,
       quelle: 'foto',
+      wand: S.wand || undefined,                      // Außenwand, zu der dieses Foto gehört (id im Modul Sanierung)
       massstab: { art: S.autoScale || S.calib.type, spanneWand_m2: rg && haveWall ? [net * rg.lo * rg.lo, net * rg.hi * rg.hi] : null },
     } }));
     return { aF, aW, ready, facades, wins };
@@ -442,9 +493,14 @@
   }));
   // „Maßstab“ in der Werkzeugleiste öffnet den Bereich zum Setzen im Bild
   document.querySelector('[data-tool=calib]').addEventListener('click', () => { $('manual').open = true; });
+  // Zielwand gewechselt (Auswahl oben im Reiter Aufmaß oder „Mit Foto aufmessen“ im Modul Sanierung): Aufmaß dieser Wand laden
+  document.addEventListener('change', (e) => { if (e.target && e.target.id === 'aufmassZielWahl') wandWechsel(); });
+  const aufmassTab = document.querySelector('.tabs [data-tab=tabAufmass]'); if (aufmassTab) aufmassTab.addEventListener('click', () => wandWechsel());
   // Schnittstelle für den einfachen Ablauf (src/kunde.js)
   window.AufmassUI = {
-    erkennen: runDetect, beispielhaus,
+    erkennen: runDetect, beispielhaus, wandWechsel,
+    /** Außenwände mit eigenem Foto (id -> true) */
+    fotos: () => { merkeStand(); return Object.fromEntries(Object.keys(STAND).map((k) => [k, true])); },
     status: () => {
       const fassade = S.shapes.some((s) => s.kind === 'facade'), r = updateResults();
       return { hatBild: !!S.img, fehler: S.fehler || null, mock: !!(S.auto && S.auto.mock), demo: !!(S.auto && S.auto.demo), fassade, massstabOk: !!S.calib.H,

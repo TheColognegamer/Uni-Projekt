@@ -21,6 +21,7 @@ window.addEventListener('flaechen', (e) => {
   d.aTueren    //    m², Summe der Türflächen
   d.aFassadeBrutto // m², Fassade brutto
   d.quelle     //    'foto'
+  d.wand       //    id der Außenwand im Modul Sanierung, zu der dieses Foto gehört (z. B. 'w2')
   d.massstab   //    { art: 'est'|'door'|'width'|'rect'|'line', spanneWand_m2: [min, max] | null }
 });
 ```
@@ -31,6 +32,13 @@ window.addEventListener('flaechen', (e) => {
 
 ### Unsicherheit weiterreichen
 `massstab.spanneWand_m2` ist nur gesetzt, wenn der Maßstab von der KI aus Referenzobjekten geschätzt wurde. Das Kosten- und LCA-Modul kann damit Ergebnisbereiche statt Einzelwerten anzeigen. Faustwerte zur Genauigkeit: siehe `docs/prompt-log.md` (P-07, P-09) und `docs/testdaten/README.md`.
+
+## Mehrere Außenwände: ein Aufmaß je Wand
+Das Aufmaß-Modul hält für jede Außenwand ein eigenes Foto mit Markierungen und Maßstab. Welche Wand gerade bearbeitet wird, bestimmt das Modul Sanierung (`SanierungUI.aufmassZiel()`: Auswahl „Dieses Foto gehört zu“ oben im Reiter Aufmaß oder „Mit Foto aufmessen“ an einer Wand).
+- Beim Wechsel der Zielwand wird der Stand der bisherigen Wand gemerkt und der Stand der neuen Wand geladen (oder ein leeres Aufmaß, wenn sie noch kein Foto hat). Die Flächen der anderen Wände bleiben dabei unverändert.
+- Jedes Ereignis `flaechen` trägt `wand` (id), damit es auch dann bei der richtigen Wand landet, wenn die Auswahl zwischendurch geändert wurde.
+- Für den Kundenablauf: `AufmassUI.wandWechsel()` (Zielwand prüfen und Aufmaß tauschen), `AufmassUI.fotos()` (Wände mit eigenem Foto).
+- Die Fotos liegen nur im Browser (Arbeitsspeicher), sie werden nicht gespeichert oder hochgeladen außer zur KI-Erkennung.
 
 ## Alternative ohne gemeinsame Seite: JSON-Export
 Der Button „Messung als JSON exportieren“ liefert `messung_*.json` mit `flaechen[]` (Art, Punkte, m²) und `ergebnis_m2`. Für einen Import in andere Module bei Bedarf dasselbe Feldschema wie oben verwenden.

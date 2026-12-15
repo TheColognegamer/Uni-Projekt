@@ -23,6 +23,7 @@ Letzter Abgleich: 15.12.2026, alle drei Branches mit ihrem neuesten Stand übern
 - Die Daten laufen so: Aufmaß → Sanierung → LCA und Kosten/Empfehlung. Details: `docs/schnittstelle-*.md`.
 
 ## Zwei Ansichten
+- **Mehrere Außenwände:** Für jede Hausseite ein eigenes Foto. In der einfachen Ansicht unter dem Foto „+ Weitere Außenwand fotografieren“, in der Expertenansicht oben im Reiter Aufmaß die Wand wählen. Die Empfehlung rechnet über alle Wände.
 - **Einfache Ansicht (Standard):** 1. Foto, 2. Angaben (Baujahr, Stockwerke, Wandart, optional Hauswandbreite), 3. Empfehlung. Wenig Text, für Kunden gedacht.
 - **Expertenansicht:** oben rechts auf „Expertenansicht“ klicken (oder `?experte=1` an die Adresse hängen). Dann gibt es fünf Reiter: Aufmaß, Sanierung, LCA, LCC, Empfehlung mit allen Zahlen, Annahmen und änderbaren Gewichten. Hier kann man alles nachprüfen.
 

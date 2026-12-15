@@ -195,6 +195,7 @@
     $('kWaendeListe').querySelectorAll('[data-weg]').forEach((b) => b.addEventListener('click', () => { SU().entferneWand(+b.dataset.weg); SU().aufmessen(SU().waende().length - 1); nachWechsel(); }));
     const mehr = ws.length > 1;
     $('kBreiteText').textContent = mehr ? 'Breite dieser Hauswand' : 'Breite der Hauswand';
+    const demo = !!AU().status().demo; $('kBreiteFeld').hidden = demo; $('kBreiteDemo').hidden = !demo;
   }
   // Andere Wand angezeigt: Vorschau, Maßstabspflicht und Breitenfeld gelten für diese Wand
   function nachWechsel() {
@@ -254,6 +255,7 @@
 
   // Maßstab der gerade angezeigten Wand: gemessene Breite, sonst KI-Schätzung
   function massstab() {
+    if (AU().status().demo) return;   // Beispielhaus: Maße sind vorgegeben, eine Breitenangabe würde sie nur verfälschen
     const modus2 = Q.breite ? 'width' : 'est';
     if (Q.breite) feld('autoW', Q.breite);
     const r = document.querySelector(`input[name=amode][value=${modus2}]`);

@@ -370,3 +370,5 @@ Es müssen **nicht alle** Prompts erfasst werden – nur repräsentative und fü
 - **Fehler der KI:** Das Verschieben eines Reiters, während ein Eingabefeld darin den Fokus hat, löste ein Neuzeichnen mitten im Verschieben aus; jetzt wird vorher der Fokus entfernt. Eine Initialisierungsreihenfolge (Variablen vor dem ersten Aufruf) erst im Test bemerkt.
 - **Prüfung:** `tests/kunde.mjs` (108 Prüfungen: Bereiche öffnen ohne Wechsel in die Expertenansicht, Zins ändert die Kostenkarte, Karte je Wand, Reiter kommen zurück), `waende.mjs`, `npm test`.
 - **Betroffene Dateien:** `src/kunde.js`, `src/kunde.css`, `tests/kunde.mjs`, README, `docs/anleitung-team.md`. Nicht geändert: Module der anderen.
+
+- **Nachtrag P-48:** Felder „Fläche und Fenster“ zeigen nach dem Aufmaß die Fassadenfläche **mit** Fenstern (Wand netto + Fenster, z. B. 58,0 m²) und gerundete Fenstermaße. Beim Beispielhaus wird das Breitenfeld durch einen Hinweis ersetzt, weil dort die Maße vorgegeben sind und eine Breitenangabe nichts bewirkte.

@@ -136,6 +136,7 @@ await lauf('handy', { width: 390, height: 844 }, true);
   await pg.waitForTimeout(900); if (shots) await pg.screenshot({ path: `${shots}/kunde-demo-start.png` });
   await pg.click('#kBeispiel'); await pg.waitForSelector('.k-step[data-step=foto]:not([hidden])', { timeout: 8000 });
   ok(/Beispielhaus/.test(await pg.textContent('#kMock')) && await sichtbar(pg, '#kMock'), 'Demo: Kennzeichnung Beispielhaus fehlt');
+  ok(!(await sichtbar(pg, '#kBreite')) && await sichtbar(pg, '#kBreiteDemo'), 'Demo: Breitenfeld beim Beispielhaus sollte durch Hinweis ersetzt sein');
   await pg.click('#kWeiter'); await abfrage(pg);
   const dk = await pg.$$eval('.k-card', (e) => e.length), dtext = await pg.$eval('.kunde', (e) => e.innerText);
   ok(dk === 1 && (await pg.$$eval('.k-lcc-liste li', (e) => e.length)) >= 2 && /Beispielrechnung/.test(dtext) && /5[01] m²/.test(dtext), `Demo-Ergebnis unvollständig (Karten ${dk}, Text: ${dtext.slice(0, 160)})`);

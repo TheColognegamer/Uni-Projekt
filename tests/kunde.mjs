@@ -54,9 +54,22 @@ async function lauf(name, viewport, mobil) {
   ok(!(await pg.$('#tabEmpfehlung')), `${name}: Reiter Empfehlung noch vorhanden`);
   const woerter = (await pg.$eval('.kunde', (e) => e.innerText)).split(/\s+/).filter(Boolean).length;
   console.log(`${name}: Ergebnis ${cards.map((c) => c.l + ': ' + c.t + ' ' + c.p).join(' | ')}; sichtbare Wörter im Ergebnis: ${woerter}`);
-  ok(woerter < 380, `${name}: zu viel Text im Ergebnis (${woerter} Wörter)`);
+  ok(woerter < 480, `${name}: zu viel Text im Ergebnis (${woerter} Wörter)`);
   ok((await pg.textContent('.k-kopf p')).includes('Baujahr 1956'), `${name}: Ergebnis nennt das Baujahr aus der Abfrage nicht`);
   await pg.waitForTimeout(900); if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-4-ergebnis.png`, fullPage: true });
+  // Genauer rechnen und nachprüfen: führt in die Reiter der Expertenansicht, Berichte laden ohne Wechsel
+  ok((await pg.$$eval('[data-mehr]', (e) => e.length)) === 5 && (await pg.$$eval('[data-datei]', (e) => e.length)) === 3, `${name}: Bereich „Genauer rechnen und nachprüfen“ unvollständig`);
+  const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 8000 }).catch(() => null), pg.click('[data-datei="2"]')]);
+  ok(dl && /\.csv$/i.test(dl.suggestedFilename()), `${name}: CSV-Download aus der einfachen Ansicht fehlgeschlagen (${dl && dl.suggestedFilename()})`);
+  ok(!(await sichtbar(pg, '.topbar .tabs')), `${name}: Download hat in die Expertenansicht gewechselt`);
+  const ziele = [['0', 'tabLcc', '#lccAnnahmen'], ['1', 'tabLca', null], ['2', 'tabLcc', null], ['3', 'tabAufmass', null], ['4', 'tabLcc', '#lccAnnahmen']];
+  for (const [i, tab, det] of ziele) {
+    await pg.click(`[data-mehr="${i}"]`); await pg.waitForTimeout(250);
+    ok(await sichtbar(pg, `#${tab}`) && await sichtbar(pg, '.topbar .tabs'), `${name}: Punkt ${i} öffnet ${tab} nicht`);
+    if (det) ok(await pg.$eval(det, (d) => d.open), `${name}: Punkt ${i}: ${det} nicht aufgeklappt`);
+    await pg.click('#modeBtn'); await pg.waitForTimeout(200);
+    ok(await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])', { timeout: 5000 }).then(() => true, () => false), `${name}: Rückschalten zeigt das Ergebnis nicht mehr`);
+  }
   // Breite angeben ändert die Rechnung und die Genauigkeitsangabe
   const preis1 = cards[0].p;
   await pg.click('.k-dots li[data-n="1"]'); await pg.fill('#kBreite', '12'); await pg.click('#kWeiter');

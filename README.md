@@ -61,6 +61,7 @@ Panel „4 · Sanierung“ und „5 · Fenstertausch“ (Code: `src/bauphysik.js
 - **Annahmen:** Alle λ-, Ug-, Uf-, ψ- und ΔU-Werte stehen mit Quelle in `src/bauphysik.js` und sind dort änderbar.
 
 ### Einfache Ansicht und Expertenansicht (Reiter „Sanierung“)
+Das Kundenergebnis enthält den Abschnitt „Genauer rechnen und nachprüfen“ (Einstiege in die Expertenreiter, PDF-Berichte, CSV-Tabelle), damit nichts nur in der Expertenansicht erreichbar ist.
 Oben rechts im Reiter „Sanierung“ wird zwischen **Einfach** und **Experte** umgeschaltet (wird im Browser gemerkt).
 - **Einfach** (`src/sanierung-einfach.js`, `src/sanierung-einfach.css`): eine Frage pro Schritt.
   1. *Gebäudedaten*: Baujahr (ein Feld, Hinweis auf den möglichen Zeitraum, danach Baualtersklasse) → Geschosse (mit Gebäudeklasse)

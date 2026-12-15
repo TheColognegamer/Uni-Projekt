@@ -260,6 +260,7 @@
     r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
   }
   $('kZurueck').addEventListener('click', () => zeige('start'));
+  $('kVonHand').addEventListener('click', () => { modus(true); const t = document.querySelector('.tabs [data-tab=tabAufmass]'); if (t) t.click(); });
   $('kWeiter').addEventListener('click', () => { if ($('kWeiter').disabled) return; massstab(); zeige('angaben'); });
 
   // ---------- Angaben (Modul Sanierung) ----------
@@ -377,6 +378,59 @@
     el.querySelectorAll('input[name=kCo2Zeit]').forEach((r) => r.addEventListener('change', () => { co2Jahre = +r.value; co2Zeigen(); }));
   }
 
+  // ---------- Genauer rechnen und nachprüfen: führt in die Reiter der Expertenansicht ----------
+  // Zins, Zeitraum, Preissteigerung (LCC), eigene Aufbauten und Fenster (LCA), Preisliste, Von-Hand-Messen (Aufmaß), PDF/CSV, Quellen.
+  function inReiter(tab, anker) {
+    modus(true);
+    const t = document.querySelector(`.tabs [data-tab=${tab}]`); if (t) t.click();
+    if (!anker) return;
+    // Der Reiter baut seinen Inhalt teils erst nach dem Öffnen auf: kurz warten, bis der Anker da ist.
+    let n = 0;
+    const suche = () => {
+      const d = document.querySelector(anker);
+      if (d) { if (d.tagName === 'DETAILS') d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }
+      else if (++n < 20) setTimeout(suche, 50);
+    };
+    suche();
+  }
+  // Datei aus der Expertenansicht erzeugen, ohne dort zu bleiben: Der Reiter baut seine Knöpfe erst beim Öffnen auf,
+  // deshalb kurz öffnen, den Knopf auslösen und zur einfachen Ansicht zurückschalten. Gelingt das nicht, bleibt man im Reiter.
+  function datei(btnId, tab) {
+    let b = document.getElementById(btnId);
+    if (b) { b.click(); return; }
+    const war = document.body.classList.contains('experte'), vorher = document.querySelector('.tabs .tab-btn.active, .tabs [aria-selected=true]');
+    inReiter(tab);
+    let ansicht = null;
+    b = document.getElementById(btnId);
+    if (!b) {
+      // Die CSV-Tabelle liegt nur in der Variantenübersicht der CO₂-Bilanz.
+      const v = document.querySelector('#' + tab + ' [data-ansicht="varianten"]');
+      if (v) { ansicht = document.querySelector('#' + tab + ' [data-ansicht="konfigurator"]'); v.click(); }
+      b = document.getElementById(btnId);
+    }
+    if (b) b.click();
+    if (ansicht) ansicht.click();
+    if (!war) { modus(false); if (vorher) vorher.click(); }
+  }
+  const MEHR = [
+    ['Zins, Zeitraum und Preissteigerung ändern', 'Betrachtungszeitraum, Zinssatz, Preissteigerung und Nutzungsdauern einstellen.', () => inReiter('tabLcc', '#lccAnnahmen')],
+    ['Eigene Aufbauten und Fenster für die CO₂-Bilanz', 'Dämmstoff, Putz oder Bekleidung, Rahmen und Verglasung frei wählen, zwei Aufbauten vergleichen.', () => inReiter('tabLca')],
+    ['Aufbau, Dämmstoff und Preisliste im Detail', 'Alle Kostenpositionen je Variante, Zahlungsplan und Dämmdicken.', () => inReiter('tabLcc', '#lccDetail')],
+    ['Von Hand nachmessen', 'Wand, Fenster und Maßstab selbst setzen oder die erkannten Flächen korrigieren.', () => inReiter('tabAufmass')],
+    ['Quellen und Annahmen', 'Datengrundlagen, Annahmen und was nicht enthalten ist, zur Nachprüfung.', () => inReiter('tabLcc', '#lccAnnahmen')],
+  ];
+  const MEHR_DATEIEN = [
+    ['PDF Sanierung', () => { if (window.SanierungUI && window.SanierungUI.pdf) window.SanierungUI.pdf(); else inReiter('tabSanierung'); }],
+    ['PDF CO₂-Bilanz', () => datei('lcaPdf', 'tabLca')],
+    ['CSV CO₂-Tabelle', () => datei('lcaCsv', 'tabLca')],
+  ];
+  function mehrBlock() {
+    return `<section class="k-mehr" aria-labelledby="kMehrTitel"><h3 id="kMehrTitel">Genauer rechnen und nachprüfen</h3>
+      <ul class="k-mehr-liste">${MEHR.map((m, i) => `<li><button type="button" class="k-mehr-knopf" data-mehr="${i}"><b>${esc(m[0])}</b><small>${esc(m[1])}</small></button></li>`).join('')}</ul>
+      <p class="k-mehr-dateien"><span>Berichte herunterladen:</span>${MEHR_DATEIEN.map((m, i) => `<button type="button" class="btn" data-datei="${i}">${esc(m[0])}</button>`).join('')}</p>
+    </section>`;
+  }
+
   function ergebnis(erg) {
     const st = window.AufmassUI.status(), san = window.SanierungUI.ergebnis();
     const genau = st.art === 'width' ? 'ca. ±5 %' : 'ca. ±15 %';
@@ -388,8 +442,11 @@
       ${san.waende && san.waende.length > 1 ? `<p class="k-wand-liste">${san.waende.map((x) => `${esc(x.name)}: ${num(x.netto_m2)} m²`).join(' · ')}</p>` : ''}
       ${lccBlock(erg)}
       <div id="kCo2"></div>
+      ${mehrBlock()}
       <p class="k-fuss">${fuss}</p>
       <div class="k-aktionen"><button type="button" class="btn" id="kAendern">Angaben ändern</button><button type="button" class="btn" id="kNeu">Neues Foto</button><button type="button" class="btn btn-quiet" id="kDetails">Alle Zahlen ansehen</button></div>`;
+    $('kErgebnis').querySelectorAll('[data-mehr]').forEach((b) => b.addEventListener('click', () => MEHR[+b.dataset.mehr][2]()));
+    $('kErgebnis').querySelectorAll('[data-datei]').forEach((b) => b.addEventListener('click', () => MEHR_DATEIEN[+b.dataset.datei][1]()));
     $('kAendern').addEventListener('click', () => zeige('angaben'));
     $('kNeu').addEventListener('click', () => { $('snap').value = ''; $('file').value = ''; nurEineWand(); hatDaten = false; zeige('start'); });
     $('kDetails').addEventListener('click', () => { modus(true); const t = document.querySelector('.tabs [data-tab=tabLcc]'); if (t) t.click(); });

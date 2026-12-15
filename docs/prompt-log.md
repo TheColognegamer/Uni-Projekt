@@ -354,3 +354,11 @@ Es müssen **nicht alle** Prompts erfasst werden – nur repräsentative und fü
 - **Auswirkung:** Standardwerte kommen jetzt aus dem Modul Sanierung (z. B. 4 statt 3 Geschosse), dadurch kann sich die günstigste Variante ändern (Brandschutz nach Gebäudeklasse).
 - **Prüfung:** `tests/kunde.mjs` (74 Prüfungen), `tests/waende.mjs` (52, inkl. Foto aus der Abfrage für eine Wand ohne Foto), `sanierung-einfach.mjs` (Moritz, unverändert grün), `integration.mjs`, `szenarien-ui.mjs`, `e2e.mjs`, `npm test`.
 - **Betroffene Dateien:** `index.html`, `src/kunde.js`, `src/kunde.css`, `tests/kunde.mjs`, `tests/waende.mjs`, README, `docs/anleitung-team.md`, `docs/schnittstelle-aufmass.md`. Nicht geändert: `src/sanierung-einfach.js`, `src/sanierung-ui.js`.
+
+### P-47 · „Genauer rechnen und nachprüfen“ im Kundenergebnis · 15.12.2026 · Nicolai
+- **Ziel:** Alles, was die Expertenansichten der Module über die einfache Ansicht hinaus können, soll auch von der einfachen Ansicht aus erreichbar sein.
+- **Prompt (Kurzfassung):** „ja dann hau die sachen noch rein“ (Zins/Zeitraum/Preissteigerung, eigene Aufbauten und Fenster für die CO₂-Bilanz, Preisliste im Detail, Von-Hand-Messen, PDF und CSV, Quellen und Annahmen)
+- **KI-Ergebnis:** Neuer Abschnitt „Genauer rechnen und nachprüfen“ am Ende des Ergebnisses: fünf Einstiege, die in den passenden Reiter der Expertenansicht springen (LCC-Annahmen, CO₂-Bilanz, LCC-Detail, Aufmaß, Quellen), dazu drei Downloads (PDF Sanierung, PDF CO₂-Bilanz, CSV CO₂-Tabelle), die direkt aus der einfachen Ansicht heraus ausgelöst werden. Im Foto-Schritt ein Link „Von Hand nachmessen“. Module der anderen unverändert.
+- **Fehler der KI:** Der CSV-Knopf existiert nur in der Variantenübersicht der CO₂-Bilanz und der Reiter baut sich erst beim Öffnen auf; der erste Entwurf blieb deshalb in der Expertenansicht hängen. Jetzt wird die Variantenübersicht kurz geöffnet, der Knopf ausgelöst und zurückgeschaltet; Anker in aufklappbaren Bereichen werden abgewartet.
+- **Prüfung:** `tests/kunde.mjs` (108 Prüfungen), übrige Tests und `npm test`.
+- **Betroffene Dateien:** `index.html`, `src/kunde.js`, `src/kunde.css`, `tests/kunde.mjs`, README, `docs/anleitung-team.md`.

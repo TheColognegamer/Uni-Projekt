@@ -383,6 +383,7 @@ new MutationObserver(flaecheFelderAbgleichen).observe(document.getElementById('s
       ${diff >= 5 ? `<p class="k-co2-fazit"><b>${esc(imSatz(a).replace(/^./, (c) => c.toUpperCase()))}</b> verursacht rund <b>${diff} % weniger CO₂</b> als ${imSatz(b)}.</p>` : '<p class="k-co2-fazit">Beide Bauweisen liegen beim CO₂ etwa gleich auf.</p>'}
       <div class="k-co2-liste">${v.map(zeile).join('')}</div>
       <div class="k-co2-legende"><span><i class="k-co2-wand"></i>Wand (Dämmung und Verkleidung)</span><span><i class="k-co2-fen"></i>Neue Fenster (Kunststoff, 3-fach), bei beiden gleich</span></div>
+      ${linkZeile(mLink(1), dLink(1), dLink(2))}
     </section>`;
   }
   function co2Zeigen() {
@@ -438,9 +439,11 @@ new MutationObserver(flaecheFelderAbgleichen).observe(document.getElementById('s
     ['CSV CO₂-Tabelle', () => datei('lcaCsv', 'tabLca')],
   ];
   // Die Einstiege in die Expertenreiter stehen als schlichte Links dort, wo sie inhaltlich hingehören (Kosten, CO₂, Fußzeile).
-  const mehrLinks = (...idx) => `<p class="k-links">${idx.map((i) => `<button type="button" class="k-link" data-mehr="${i}">${esc(MEHR[i][0])}</button>`).join('<span aria-hidden="true"> · </span>')}</p>`;
-  const dateiLinks = () => `<p class="k-links"><span>Berichte:</span>${MEHR_DATEIEN.map((m, i) => `<button type="button" class="k-link" data-datei="${i}">${esc(m[0])}</button>`).join('<span aria-hidden="true"> · </span>')}</p>`;
+  const mLink = (i) => `<button type="button" class="k-link" data-mehr="${i}">${esc(MEHR[i][0])}</button>`;
+  const dLink = (i) => `<button type="button" class="k-link" data-datei="${i}">${esc(MEHR_DATEIEN[i][0])}</button>`;
+  const linkZeile = (...l) => `<p class="k-links">${l.join('<span aria-hidden="true"> · </span>')}</p>`;
 
+  let ergebnisKlicks = false;
   function ergebnis(erg) {
     const st = window.AufmassUI.status(), san = window.SanierungUI.ergebnis();
     const genau = st.art === 'width' ? 'ca. ±5 %' : 'ca. ±15 %';
@@ -451,15 +454,17 @@ new MutationObserver(flaecheFelderAbgleichen).observe(document.getElementById('s
         <p>Für ${num(san.bezugsflaeche_m2)} m² Außenwand${san.waende && san.waende.length > 1 ? ` (${san.waende.length} Wände)` : ''}, Baujahr ${geb.baujahr}, ${geb.geschosse} Geschosse. Fenster sind in den Kosten nicht enthalten.</p></div>
       ${san.waende && san.waende.length > 1 ? `<p class="k-wand-liste">${san.waende.map((x) => `${esc(x.name)}: ${num(x.netto_m2)} m²`).join(' · ')}</p>` : ''}
       ${lccBlock(erg)}
-      ${mehrLinks(0, 2)}
+      ${linkZeile(mLink(0), mLink(2), dLink(0))}
       <div id="kCo2"></div>
-      ${mehrLinks(1)}
-      ${dateiLinks()}
-      ${mehrLinks(4, 3)}
-      <p class="k-fuss">${fuss}</p>
+      <p class="k-fuss">${fuss} ${mLink(4)}</p>
       <div class="k-aktionen"><button type="button" class="btn" id="kAendern">Angaben ändern</button><button type="button" class="btn" id="kNeu">Neues Foto</button><button type="button" class="btn btn-quiet" id="kDetails">Alle Zahlen ansehen</button></div>`;
-    $('kErgebnis').querySelectorAll('[data-mehr]').forEach((b) => b.addEventListener('click', () => MEHR[+b.dataset.mehr][2]()));
-    $('kErgebnis').querySelectorAll('[data-datei]').forEach((b) => b.addEventListener('click', () => MEHR_DATEIEN[+b.dataset.datei][1]()));
+    if (!ergebnisKlicks) {
+      ergebnisKlicks = true;
+      $('kErgebnis').addEventListener('click', (e) => {
+        const m = e.target.closest('[data-mehr]'), d = e.target.closest('[data-datei]');
+        if (m) MEHR[+m.dataset.mehr][2](); else if (d) MEHR_DATEIEN[+d.dataset.datei][1]();
+      });
+    }
     $('kAendern').addEventListener('click', () => zeige('angaben'));
     $('kNeu').addEventListener('click', () => { $('snap').value = ''; $('file').value = ''; nurEineWand(); hatDaten = false; zeige('start'); });
     $('kDetails').addEventListener('click', () => { modus(true); const t = document.querySelector('.tabs [data-tab=tabLcc]'); if (t) t.click(); });

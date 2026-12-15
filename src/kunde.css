@@ -200,3 +200,5 @@ body:not(.experte) .topbar-in { min-height: 56px; }
 
 
 .k-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 10px 0 0; font-size: 13.5px; color: var(--fg-2); }
+.k-fuss .k-link { font-size: inherit; }
+.k-co2-block .k-links { margin-top: 14px; }

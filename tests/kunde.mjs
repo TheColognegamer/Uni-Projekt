@@ -68,11 +68,11 @@ async function lauf(name, viewport, mobil) {
   ok((await pg.textContent('.k-kopf p')).includes('Baujahr 1956'), `${name}: Ergebnis nennt das Baujahr aus der Abfrage nicht`);
   await pg.waitForTimeout(900); if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-4-ergebnis.png`, fullPage: true });
   // Genauer rechnen und nachprüfen: führt in die Reiter der Expertenansicht, Berichte laden ohne Wechsel
-  ok((await pg.$$eval('[data-mehr]', (e) => e.length)) === 5 && (await pg.$$eval('[data-datei]', (e) => e.length)) === 3, `${name}: Links zu den Expertenreitern oder Berichten unvollständig`);
+  ok((await pg.$$eval('[data-mehr]', (e) => e.length)) === 4 && (await pg.$$eval('[data-datei]', (e) => e.length)) === 3, `${name}: Links zu den Expertenreitern oder Berichten unvollständig`);
   const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 8000 }).catch(() => null), pg.click('[data-datei="2"]')]);
   ok(dl && /\.csv$/i.test(dl.suggestedFilename()), `${name}: CSV-Download aus der einfachen Ansicht fehlgeschlagen (${dl && dl.suggestedFilename()})`);
   ok(!(await sichtbar(pg, '.topbar .tabs')), `${name}: Download hat in die Expertenansicht gewechselt`);
-  const ziele = [['0', 'tabLcc', '#lccAnnahmen'], ['1', 'tabLca', null], ['2', 'tabLcc', null], ['3', 'tabAufmass', null], ['4', 'tabLcc', '#lccAnnahmen']];
+  const ziele = [['0', 'tabLcc', '#lccAnnahmen'], ['1', 'tabLca', null], ['2', 'tabLcc', null], ['4', 'tabLcc', '#lccAnnahmen']];
   for (const [i, tab, det] of ziele) {
     await pg.click(`[data-mehr="${i}"]`); await pg.waitForTimeout(250);
     ok(await sichtbar(pg, `#${tab}`) && await sichtbar(pg, '.topbar .tabs'), `${name}: Punkt ${i} öffnet ${tab} nicht`);

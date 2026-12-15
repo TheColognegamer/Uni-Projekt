@@ -63,7 +63,7 @@
   // ---------- Zustand ----------
   const Q = { breite: null }; // Baujahr, Geschosse, Wände und Fenster fragt das Modul Sanierung ab
   // swNeu: Abfrage beim nächsten Öffnen vorne beginnen; fortsetzen: nach einem Foto aus der Abfrage zurück zu „Fläche“ dieser Wand
-  let swNeu = true, fortsetzen = null, fotoFuer = null, ergebnisDa = false;
+  let swNeu = true, fortsetzen = null, fotoFuer = null, ergebnisDa = false, planModus = false;
   let schritt = 'start', gesehenBusy = false, breitePflicht = false, ki = true;
   // Mehrere Außenwände: jedes Foto gehört zu einer Wand im Modul Sanierung (SanierungUI). extra = Index der gerade hinzugefügten Wand
   let neueWandWunsch = false, extra = null, vorherIdx = 0;
@@ -90,9 +90,9 @@
   function anzeigen(s) {
     schritt = s;
     root.querySelectorAll(':scope > .k-step').forEach((el) => { el.hidden = el.dataset.step !== s; });
-    const n = { start: 1, analyse: 1, fehler: 1, foto: 1, angaben: 2, ergebnis: 3 }[s];
+    const n = { start: 1, analyse: 1, fehler: 1, foto: 1, plan: 1, angaben: 2, ergebnis: 3 }[s];
     punkte.querySelectorAll('li').forEach((li) => {
-      const i = +li.dataset.n, fertig = hatDaten && !['analyse', 'fehler'].includes(s) && ZIEL[i] !== s && (i < 3 || ergebnisDa);
+      const i = +li.dataset.n, fertig = hatDaten && !['analyse', 'fehler'].includes(s) && zielFuer(i) !== s && (i < 3 || ergebnisDa);
       li.classList.toggle('is-active', i === n); li.classList.toggle('is-done', i < n);
       if (fertig) { li.setAttribute('role', 'button'); li.tabIndex = 0; li.title = 'Zurück zu diesem Schritt'; } else { li.removeAttribute('role'); li.removeAttribute('tabindex'); li.removeAttribute('title'); }
     });
@@ -116,19 +116,20 @@
     pos = st.i; eintraege[pos] = st.k;
     let s = st.k;
     if (s !== 'start' && !hatDaten) s = 'start';
-    if (s !== 'start' && s !== 'foto' && $('kWeiter').disabled) s = 'foto';
+    if (s !== 'start' && s !== 'foto' && !planModus && $('kWeiter').disabled) s = 'foto';
     if (s !== st.k) { eintraege[pos] = s; try { history.replaceState({ k: s, i: pos }, ''); } catch { /* ohne Verlauf ok */ } }
     if (s === 'ergebnis') { schritt = 'ergebnis'; zumErgebnis(); return; } // vorwärts: mit den aktuellen Angaben neu rechnen
     anzeigen(s);
     if (s === 'foto') { vorschau(); waendeListe(); }
   });
   const ZIEL = { 1: 'foto', 2: 'angaben', 3: 'ergebnis' };
+  function zielFuer(i) { return +i === 1 && planModus ? 'plan' : ZIEL[i]; }
   const punkte = root.querySelector(':scope > .k-dots');
   function punktZurueck(e) {
     const li = e.target.closest('li[role=button]');
     if (!li || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
-    const z = ZIEL[li.dataset.n];
+    const z = zielFuer(li.dataset.n);
     if (schritt === 'foto' && !$('kWeiter').disabled) massstab();
     if (z === 'ergebnis') zumErgebnis(); else zeige(z);
   }
@@ -175,7 +176,7 @@
     $('kBreitePflicht').hidden = !breitePflicht;
     $('kMock').hidden = !st.mock; $('kMock').textContent = st.demo ? 'Beispielhaus: Flächen sind vorgegeben' : 'Testmodus: Beispielwerte';
     pruefeFormular();
-    hatDaten = true;
+    hatDaten = true; planModus = false;
     zeige('foto');
     vorschau(); waendeListe();
   }
@@ -269,6 +270,73 @@
   $('kVonHand').addEventListener('click', () => { modus(true); const t = document.querySelector('.tabs [data-tab=tabAufmass]'); if (t) t.click(); });
   $('kWeiter').addEventListener('click', () => { if ($('kWeiter').disabled) return; massstab(); zeige('angaben'); });
 
+  // ---------- Bauplan hochladen: Maße der Ansichten per KI lesen, Kunde prüft, danach die Abfrage des Moduls Sanierung ----------
+  let planZeilen = [];
+  const PLAN_MAX = 9 * 1024 * 1024;   // Summe der Dateien; der Server lässt 16 MB Anfrage zu (Base64 braucht ein Drittel mehr)
+  const lesen = (f) => new Promise((ok, nein) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => nein(r.error); r.readAsDataURL(f); });
+  $('kPlanBtn').addEventListener('click', () => { if (!ki) { $('kDemoHinweis').hidden = false; return; } $('kPlan').value = ''; $('kPlan').click(); });
+  $('kPlan').addEventListener('change', async () => {
+    const dateien = [...$('kPlan').files]; if (!dateien.length) return;
+    const typ = (f) => (/\.pdf$/i.test(f.name) ? 'application/pdf' : f.type);
+    if (dateien.some((f) => !/^(application\/pdf|image\/(jpeg|png|webp|gif))$/.test(typ(f)))) { fehler('Bitte PDF-Dateien oder Bilder (JPG, PNG) der Ansichten hochladen.'); return; }
+    if (dateien.length > 8 || dateien.reduce((a, f) => a + f.size, 0) > PLAN_MAX) { fehler('Die Dateien sind zu groß (höchstens 8 Dateien, zusammen 9 MB). Bitte nur die Ansichten hochladen.'); return; }
+    const kopf = root.querySelector('.k-step[data-step=analyse] h2'), text = kopf.textContent;
+    kopf.textContent = 'Wir lesen Ihren Bauplan'; zeige('analyse');
+    try {
+      const body = { dateien: await Promise.all(dateien.map(async (f) => ({ name: f.name, mediaType: typ(f), data: await lesen(f) }))) };
+      const r = await fetch('/api/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Der Bauplan konnte nicht gelesen werden.');
+      kopf.textContent = text;
+      planAnzeigen(j);
+    } catch (e) { kopf.textContent = text; fehler(e.message); }
+  });
+  const planFlaechen = (a) => {
+    const flaeche = (l) => (l || []).reduce((s, f) => s + f.breite_m * f.hoehe_m * Math.max(0, Math.round(f.anzahl)), 0);
+    const brutto = a.breite_m * a.hoehe_m + 0.5 * a.breite_m * (a.giebel_hoehe_m || 0);
+    return { brutto, fenster: flaeche(a.fenster), tueren: flaeche(a.tueren), netto: brutto - flaeche(a.fenster) - flaeche(a.tueren) };
+  };
+  function planAnzeigen(j) {
+    planZeilen = (j.ansichten || []).filter((a) => a.breite_m > 0 && a.hoehe_m > 0).map((a) => ({ ...a, an: true }));
+    if (!planZeilen.length) { fehler('Im Plan wurden keine Fassadenansichten mit Maßen gefunden. Bitte Ansichten (mit Bemaßung) hochladen.'); return; }
+    $('kPlanHinweis').textContent = (j.mock ? 'Testmodus: Beispielwerte, die Datei wurde nicht gelesen. ' : 'Von der KI aus dem Plan gelesen, bitte prüfen. ') + (j.hinweise || '');
+    planListe(); zeige('plan');
+  }
+  function planListe() {
+    $('kPlanListe').innerHTML = planZeilen.map((a, i) => {
+      const f = planFlaechen(a), n = (l) => (l || []).reduce((s, x) => s + Math.round(x.anzahl), 0);
+      return `<li class="k-plan-zeile-eintrag"><label class="k-plan-kopf"><input type="checkbox" data-pa="${i}"${a.an ? ' checked' : ''}> <b>${esc(a.name)}</b> <span class="k-plan-sicher k-plan-${a.sicherheit}">${a.sicherheit === 'hoch' ? 'Maße bemaßt' : a.sicherheit === 'mittel' ? 'Maße teils geschätzt' : 'bitte genau prüfen'}</span></label>
+        <div class="k-plan-maße"><label>Länge <input type="text" inputmode="decimal" data-pb="${i}" value="${String(a.breite_m).replace('.', ',')}"> m</label><label>Höhe <input type="text" inputmode="decimal" data-ph="${i}" value="${String(a.hoehe_m).replace('.', ',')}"> m</label>${a.giebel_hoehe_m > 0 ? `<span>+ Giebel ${num(a.giebel_hoehe_m, 1)} m</span>` : ''}</div>
+        <p class="k-klein">Fassade ${num(f.brutto, 1)} m² · ${n(a.fenster)} Fenster ${num(f.fenster, 1)} m²${n(a.tueren) ? ` · ${n(a.tueren)} Tür${n(a.tueren) > 1 ? 'en' : ''} ${num(f.tueren, 1)} m²` : ''} · <b>Wand netto ${num(f.netto, 1)} m²</b></p></li>`;
+    }).join('');
+    $('kPlanWeiter').disabled = !planZeilen.some((a) => a.an && planFlaechen(a).netto > 0);
+  }
+  const zahl = (t) => parseFloat(String(t).replace(',', '.'));
+  $('kPlanListe').addEventListener('input', (e) => {
+    const i = e.target.dataset.pb ?? e.target.dataset.ph; if (i === undefined) return;
+    const v = zahl(e.target.value); if (!(v > 0)) return;
+    if (e.target.dataset.pb !== undefined) planZeilen[i].breite_m = v; else planZeilen[i].hoehe_m = v;
+    const li = e.target.closest('li'), f = planFlaechen(planZeilen[i]);   // nur die Zahlenzeile ersetzen, damit das Eingabefeld den Fokus behält
+    li.querySelector('p.k-klein').innerHTML = li.querySelector('p.k-klein').innerHTML.replace(/Fassade [\d.,]+ m²/, `Fassade ${num(f.brutto, 1)} m²`).replace(/Wand netto [\d.,]+ m²/, `Wand netto ${num(f.netto, 1)} m²`);
+    $('kPlanWeiter').disabled = !planZeilen.some((a) => a.an && planFlaechen(a).netto > 0);
+  });
+  $('kPlanListe').addEventListener('change', (e) => { if (e.target.dataset.pa !== undefined) { planZeilen[e.target.dataset.pa].an = e.target.checked; $('kPlanWeiter').disabled = !planZeilen.some((a) => a.an && planFlaechen(a).netto > 0); } });
+  $('kPlanZurueck').addEventListener('click', () => zeige('start'));
+  $('kPlanWeiter').addEventListener('click', () => {
+    const gew = planZeilen.filter((a) => a.an && planFlaechen(a).netto > 0); if (!gew.length) return;
+    nurEineWand();
+    gew.forEach((a, k) => {
+      const idx = k === 0 ? 0 : SU().neueWand({ name: a.name });
+      SU().setzeWand(idx, { name: a.name });
+      const fenster = [];   // jede Öffnung einzeln, wie beim Foto-Aufmaß
+      (a.fenster || []).forEach((f) => { for (let n = 0; n < Math.min(200, Math.max(0, Math.round(f.anzahl))); n++) fenster.push({ b: f.breite_m, h: f.hoehe_m }); });
+      window.dispatchEvent(new CustomEvent('flaechen', { detail: { aWand: planFlaechen(a).netto, wand: idx, fenster } }));
+    });
+    SU().aktiviere(0);
+    hatDaten = true; planModus = true; swNeu = true; ergebnisDa = false;
+    zeige('angaben');
+  });
+
   // ---------- Angaben (Modul Sanierung) ----------
   function zuAngaben() {
     swEinhaengen();
@@ -299,7 +367,7 @@ new MutationObserver(flaecheFelderAbgleichen).observe(document.getElementById('s
     new MutationObserver(f).observe(el, { attributes: true, attributeFilter: ['hidden'] });
   };
   knopfBeiSchritt('baujahr', $('kZumFoto')); knopfBeiSchritt('ergebnis', $('kZumErgebnis'));
-  $('kZumFoto').addEventListener('click', () => zeige('foto'));
+  $('kZumFoto').addEventListener('click', () => zeige(planModus ? 'plan' : 'foto'));
   $('kZumErgebnis').addEventListener('click', () => zumErgebnis());
   // Knöpfe der Abfrage, die in die Expertenansicht führen, in der einfachen Ansicht umleiten
   document.addEventListener('click', (e) => {
@@ -385,7 +453,7 @@ new MutationObserver(flaecheFelderAbgleichen).observe(document.getElementById('s
     const flaeche = `${num(L.wandNetto)} m² Wand und ${num(L.fensterFlaeche)} m² Fenster${L.fensterAnzahl ? ` (${L.fensterAnzahl} Stück)` : ''}`;
     return `<section class="k-co2-block" aria-labelledby="kCo2Titel">
       <div class="k-co2-kopf"><div><h3 id="kCo2Titel">CO₂-Bilanz Ihrer Fassade</h3>
-        <p>${ausFoto ? 'Aus Ihrem Foto' : 'Geschätzt'}: ${flaeche}. Herstellung, Austausch und Entsorgung über ${T} Jahre.</p></div>
+        <p>${ausFoto ? (planModus ? 'Aus Ihrem Bauplan' : 'Aus Ihrem Foto') : 'Geschätzt'}: ${flaeche}. Herstellung, Austausch und Entsorgung über ${T} Jahre.</p></div>
         <div class="seg k-co2-zeit" role="radiogroup" aria-label="Zeitraum">${[30, 50].map((j) => `<label><input type="radio" name="kCo2Zeit" value="${j}"${j === T ? ' checked' : ''}><span>${j} Jahre</span></label>`).join('')}</div></div>
       ${ausFoto ? '' : '<p class="k-pflicht">Die Flächen stammen nicht aus dem Foto, sondern sind Beispielwerte. Für Ihr Haus bitte ein Foto auswerten.</p>'}
       ${diff >= 5 ? `<p class="k-co2-fazit"><b>${esc(imSatz(a).replace(/^./, (c) => c.toUpperCase()))}</b> verursacht rund <b>${diff} % weniger CO₂</b> als ${imSatz(b)}.</p>` : '<p class="k-co2-fazit">Beide Bauweisen liegen beim CO₂ etwa gleich auf.</p>'}
@@ -494,7 +562,7 @@ new MutationObserver(flaecheFelderAbgleichen).observe(document.getElementById('s
       const anteil = netto(w) / summe, v = w.varianten.find((x) => x.system === g.system && x.daemmstoff === g.daemmstoff);
       const aufbau = w.bestand && B.WANDKONSTRUKTIONEN[w.bestand.konstruktion] ? B.WANDKONSTRUKTIONEN[w.bestand.konstruktion].name.replace(/:.*/, '') : '–';
       const co2 = mehr && L && L.varianten ? L.varianten.map((x) => `${esc(x.kurzname)} ${num((x.r[co2Jahre] || x.r[T] || { opak: 0 }).opak * anteil / 1000, 1)} t`).join(' · ') : '';
-      return `<article class="k-wand"><div class="k-wand-kopf"><b>${w.nr} · ${esc(w.name)}</b><span>${w.quelle === 'aufmass' ? 'Foto-Aufmaß' : 'geschätzt'}</span></div>
+      return `<article class="k-wand"><div class="k-wand-kopf"><b>${w.nr} · ${esc(w.name)}</b><span>${w.quelle === 'aufmass' ? (planModus ? 'Bauplan' : 'Foto-Aufmaß') : 'geschätzt'}</span></div>
         <p>${esc(aufbau)} · Wandstärke ${dm(w.dicke_m)} cm · U-Wert heute ${w.bestand ? num(w.bestand.u, 2) : '–'} · Wand netto ${num(netto(w), 1)} m² · ${w.fenster.length} Fenster</p>
         <p>${v ? `<b>Dämmdicke ${num(v.d * 100, 0)} cm</b> (${esc(NAME[g.id] || g.name)})` : 'Für diese Wand gibt es die gezeigte Variante nicht.'}${mehr ? ` · Kosten über ${T} Jahre anteilig ca. ${eur(g.gesamt.summe * anteil)}` : ''}</p>
         ${co2 ? `<p class="k-wand-co2">CO₂ der Wand über ${co2Jahre} Jahre anteilig: ${co2}</p>` : ''}</article>`;
@@ -512,7 +580,7 @@ new MutationObserver(flaecheFelderAbgleichen).observe(document.getElementById('s
   function ergebnis(erg) {
     const st = window.AufmassUI.status(), san = window.SanierungUI.ergebnis();
     const genau = st.art === 'width' ? 'ca. ±5 %' : 'ca. ±15 %';
-    const fuss = st.demo ? 'Beispielrechnung für ein Musterhaus mit vorgegebenen Flächen, kein echtes Foto. Für Ihr Haus brauchen Sie ein eigenes Foto.' : `Richtwerte, netto, Preisstand 2026 für Köln. Die Genauigkeit der Flächen liegt bei ${genau}. Für einen verbindlichen Preis brauchen Sie ein Angebot.`;
+    const fuss = planModus ? 'Maße aus Ihrem Bauplan (Länge, Höhe und Fenster wie im Plan angegeben). Richtwerte, netto, Preisstand 2026 für Köln. Für einen verbindlichen Preis brauchen Sie ein Angebot.' : st.demo ? 'Beispielrechnung für ein Musterhaus mit vorgegebenen Flächen, kein echtes Foto. Für Ihr Haus brauchen Sie ein eigenes Foto.' : `Richtwerte, netto, Preisstand 2026 für Köln. Die Genauigkeit der Flächen liegt bei ${genau}. Für einen verbindlichen Preis brauchen Sie ein Angebot.`;
     const geb = san.gebaeude || {};
     einZurueck();
     $('kErgebnis').innerHTML = `
@@ -535,7 +603,7 @@ new MutationObserver(flaecheFelderAbgleichen).observe(document.getElementById('s
       });
     }
     $('kAendern').addEventListener('click', () => zeige('angaben'));
-    $('kNeu').addEventListener('click', () => { $('snap').value = ''; $('file').value = ''; nurEineWand(); hatDaten = false; zeige('start'); });
+    $('kNeu').addEventListener('click', () => { $('snap').value = ''; $('file').value = ''; nurEineWand(); hatDaten = false; planModus = false; zeige('start'); });
     $('kDetails').addEventListener('click', () => { modus(true); const t = document.querySelector('.tabs [data-tab=tabLcc]'); if (t) t.click(); });
     co2Zeigen();
     ergebnisDa = true;

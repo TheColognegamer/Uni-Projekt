@@ -92,6 +92,7 @@ node tests/gebaeude.test.js   # mehrere Außenwände: je Wand gleich Rechenkern,
 node tests/pdf.test.js        # PDF-Bericht (Aufbau, Zeichensatz, Querverweise)
 node tests/lca.test.js        # LCA-Rechnung gegen die Excel (24 Varianten), 30/50 Jahre
 node tests/kunde.mjs <foto.png> [bildordner]   # einfacher Kundenablauf (Foto, Abfrage Modul Sanierung, Ergebnis), Zurück, Fehlerfall, Umschalter (Attrappe)
+node tests/plan.mjs <plan.pdf>               # Bauplan-Upload (Demo-Modus): Ansichten prüfen, Wände übernehmen
 node tests/waende.mjs <foto.png> [bildordner]  # mehrere Außenwände: je Wand ein Foto, Kosten je Wand, Wechsel der Zielwand
 node tests/kosten.test.js     # Preisdaten/Investition gegen die Excel (Blatt LCC), vom LCC genutzt
 node tests/szenarien.test.js  # fünf erfundene Gebäude: Handrechnung, Invarianten, Größenordnungen (Kette U-Wert → LCA)

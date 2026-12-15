@@ -385,3 +385,11 @@ Es müssen **nicht alle** Prompts erfasst werden – nur repräsentative und fü
 - **Fehler der KI:** Breite aus dem Plan abgelesen, Lage der Regenrinne dabei geschätzt.
 - **Prüfung:** `tests/kunde.mjs` (111 Prüfungen), `waende.mjs`.
 - **Betroffene Dateien:** `src/kunde.js`, `tests/kunde.mjs`, `docs/validierung/Genauigkeit_Wandflaeche.xlsx`.
+
+### P-51 · Bauplan hochladen statt Foto · 15.12.2026 · Nicolai
+- **Ziel:** Genauere Maße: Der Kunde lädt seinen Bauplan (PDF oder Bild der Ansichten) hoch, das Tool liest die Maße daraus.
+- **Prompt (Kurzfassung):** „kann man das mit einem Verfahren genauer machen und könnte man noch einen Button machen, wo der Kunde einfach Baupläne hochlädt und das Tool sich daraus die Maße holt?“
+- **KI-Ergebnis:** Startseite: Link „Oder: Bauplan hochladen“. Neuer Server-Endpunkt `POST /api/plan` (Zugangscode, Stundenlimit wie `/api/detect`) liest je Ansicht Länge, Höhe bis Traufe, Giebelhöhe, Fenster und Türen (strukturierte Ausgabe, wie im Plan bemaßt). Neuer Schritt „Maße aus Ihrem Bauplan“: Ansichten abwählen, Länge und Höhe korrigieren, Wandfläche netto wird live berechnet. Jede gewählte Ansicht wird eine Außenwand (Event `flaechen`, Quelle Aufmaß), danach normal Angaben → Ergebnis. Ohne Schlüssel liefert der Demo-Modus fest hinterlegte Beispielwerte (Escher Straße), gekennzeichnet als Attrappe.
+- **Grenze:** Das Lesen echter Pläne konnte ohne API-Schlüssel nicht getestet werden, nur der Demo-Pfad und die Oberfläche. Pläne ohne Maßzahlen liefern geschätzte Maße („Maße teils geschätzt“).
+- **Prüfung:** `tests/plan.mjs`, `tests/kunde.mjs` (111), `npm test`, Integration.
+- **Betroffene Dateien:** `server.mjs`, `index.html`, `src/kunde.js`, `src/kunde.css`, `tests/plan.mjs`. Nicht geändert: Module der anderen.

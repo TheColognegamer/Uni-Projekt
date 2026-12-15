@@ -55,6 +55,7 @@
         <button id="kPick" type="button" class="btn btn-lg">Foto wählen</button>
         <button id="kBeispiel" type="button" class="btn btn-quiet btn-lg">Beispielhaus ansehen</button>
       </div>
+      <p class="k-plan-zeile"><button id="kPlanBtn" type="button" class="k-link">Oder: Bauplan hochladen (PDF oder Bild der Ansichten)</button><input id="kPlan" type="file" accept="application/pdf,image/*" multiple hidden></p>
       <p id="kDemoHinweis" class="k-demo" hidden>Demo-Modus: Ohne KI-Schlüssel kann die App nur das Beispielhaus auswerten. Eigene Fotos brauchen einen Schlüssel.</p>
       <ul class="k-vorteile">
         <li><b>Automatisch vermessen</b><span>Wand, Fenster und Türen werden erkannt.</span></li>
@@ -71,6 +72,16 @@
   <section class="k-step" data-step="fehler" hidden>
     <div class="k-mitte"><h2>Das hat leider nicht geklappt</h2><p id="kFehlerText"></p>
       <div class="k-cta"><button id="kNochmal" type="button" class="btn btn-primary btn-lg">Anderes Foto</button><button id="kFehlerBeispiel" type="button" class="btn btn-lg">Beispielhaus ansehen</button><button id="kFehlerExperte" type="button" class="btn btn-quiet">Von Hand vermessen</button></div></div>
+  </section>
+
+  <section class="k-step" data-step="plan" hidden>
+    <div class="k-plan">
+      <h2>Maße aus Ihrem Bauplan</h2>
+      <p class="k-klein k-form-lead">Wir haben diese Ansichten gefunden. Bitte prüfen Sie Länge und Höhe und wählen Sie die Wände, die gedämmt werden sollen.</p>
+      <ul id="kPlanListe" class="k-plan-liste"></ul>
+      <p class="k-klein" id="kPlanHinweis"></p>
+      <div class="k-weiter"><button id="kPlanZurueck" type="button" class="btn btn-lg">Zurück</button><button id="kPlanWeiter" type="button" class="btn btn-primary btn-lg">Weiter zu den Angaben</button></div>
+    </div>
   </section>
 
   <section class="k-step" data-step="foto" hidden>

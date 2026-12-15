@@ -214,3 +214,14 @@ body:not(.experte) .k-ein-body .tab { display: block !important; }
 .k-wand-kopf span { color: var(--fg-2); font-size: 13px; }
 .k-wand p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
 .k-wand-co2 { color: var(--fg-2); }
+
+.k-plan-zeile { margin: 14px 0 0; text-align: center; }
+.k-plan { max-width: 720px; margin: 0 auto; }
+.k-plan-liste { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 10px; }
+.k-plan-zeile-eintrag { padding: 14px 16px; border-radius: var(--r-l, 16px); background: var(--surface, #fff); box-shadow: var(--shadow-1); }
+.k-plan-kopf { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.k-plan-sicher { margin-left: auto; font-size: 12.5px; color: var(--fg-2); }
+.k-plan-niedrig { color: #b45309; }
+.k-plan-maße { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 10px 0 4px; font-size: 14px; }
+.k-plan-maße input { width: 72px; padding: 6px 8px; text-align: right; }
+.k-plan-zeile-eintrag p { margin: 4px 0 0; }

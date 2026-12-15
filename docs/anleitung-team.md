@@ -43,7 +43,7 @@ npm start
 ```
 Dann im Browser `http://localhost:8000` öffnen.
 
-**Ohne API-Schlüssel: Demo-Modus.** Das ist der Normalfall für alle, die nur reinschauen wollen. Die App erkennt selbst, dass kein Schlüssel da ist, und zeigt „Demo-Modus“. Mit **„Beispielhaus ansehen“** läuft der ganze Ablauf durch: Angaben machen, Ergebnis ansehen, Expertenansicht öffnen. Das Beispielhaus ist ein eingebautes Musterbild mit fest vorgegebenen Flächen, keine echte Erkennung. Eigene Fotos lassen sich ohne Schlüssel nicht automatisch auswerten, die App erklärt das verständlich. Man kann sie in der Expertenansicht von Hand vermessen.
+**Ohne API-Schlüssel: Demo-Modus.** Das ist der Normalfall für alle, die nur reinschauen wollen. Die App erkennt selbst, dass kein Schlüssel da ist, und zeigt „Demo-Modus“. Mit **„Beispielhaus ansehen“** läuft der ganze Ablauf durch: Angaben machen, Ergebnis ansehen, Expertenansicht öffnen. Das Beispielhaus ist ein eingebautes Musterbild mit fest vorgegebenen Flächen, keine echte Erkennung. Auch **„Bauplan hochladen“** (Startseite) zeigt ohne Schlüssel nur feste Beispielwerte; mit Schlüssel liest `/api/plan` die Maße der Ansichten aus PDF oder Bild. Eigene Fotos lassen sich ohne Schlüssel nicht automatisch auswerten, die App erklärt das verständlich. Man kann sie in der Expertenansicht von Hand vermessen.
 
 Der Demo-Modus braucht nicht einmal den Server: `python3 -m http.server 8000` im Projektordner reicht auch zum Anschauen.
 

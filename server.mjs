@@ -1,4 +1,4 @@
-/* Lokaler Server: liefert die App aus und bietet POST /api/detect (KI-Vorschlag für Wand/Fenster/Tür).
+/* Lokaler Server: liefert die App aus und bietet POST /api/detect (KI-Vorschlag für Wand/Fenster/Tür) und POST /api/plan (Maße aus Bauplan-Ansichten).
  * Der API-Schlüssel (ANTHROPIC_API_KEY) bleibt serverseitig. MOCK=1 liefert feste Beispielwerte (KEINE echte Erkennung). */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -20,7 +20,7 @@ try {
 const PORT = Number(process.env.PORT || 8000);
 const MOCK = process.env.MOCK === '1' || process.argv.includes('--mock'); // --mock funktioniert auch unter Windows
 const MODEL = process.env.DETECT_MODEL || 'claude-opus-5-5';
-const MAX_BODY = 12 * 1024 * 1024;
+const MAX_BODY = 16 * 1024 * 1024;
 const ACCESS_CODE = process.env.ACCESS_CODE || '';            // optional: schützt /api/detect auf gehosteten Servern
 const MAX_PER_HOUR = Number(process.env.MAX_PER_HOUR || 60);  // einfache Kostenbremse (pro Serverprozess)
 let hits = [];
@@ -106,6 +106,63 @@ async function detect({ image, mediaType, width, height }) {
   return { ...response.parsed_output, mock: false, model: MODEL, usage: response.usage };
 }
 
+// ---------- Bauplan: Maße der Ansichten lesen (POST /api/plan) ----------
+const PlanFenster = z.object({ breite_m: z.number(), hoehe_m: z.number(), anzahl: z.number() });
+const PlanAnsicht = z.object({
+  name: z.string(),                 // z. B. "Nord", "Süd", "Ost", "West" oder "Straßenseite"
+  breite_m: z.number(),             // Länge der Wand in der Ansicht
+  hoehe_m: z.number(),              // Höhe der Wand von der Geländeoberkante bis zur Traufe (ohne Dachfläche)
+  giebel_hoehe_m: z.number(),       // Höhe des Giebeldreiecks über der Traufe, 0 wenn die Wand oben waagerecht endet
+  fenster: z.array(PlanFenster),    // gleiche Fenstergrößen zusammenfassen
+  tueren: z.array(PlanFenster),     // Haus-, Keller- und Balkontüren in der Wandfläche
+  quelle: z.string(),               // woher die Maße stammen: Bemaßung im Plan oder aus dem Maßstab gemessen
+  sicherheit: z.enum(['hoch', 'mittel', 'niedrig']),
+});
+const PlanErgebnis = z.object({ ansichten: z.array(PlanAnsicht), geschosse: z.number(), hinweise: z.string() });
+const PLAN_FORMAT = zodOutputFormat(PlanErgebnis);
+const PLAN_SYSTEM = `Du liest Bauzeichnungen (Ansichten eines Gebäudes) und gibst die Maße der Außenwände für ein Sanierungs-Werkzeug zurück.
+Für jede Fassadenansicht (Nord, Süd, Ost, West oder ähnlich) eine Wand. Grundrisse, Schnitte, Lagepläne und Details ignorierst du. Dieselbe Ansicht nicht doppelt liefern.
+- breite_m, hoehe_m: Nimm die Maße aus der Bemaßung des Plans. Fehlt ein Maß, miss es mit dem Maßstab (z. B. 1:100) oder über bekannte Höhen (Geschosshöhen aus den Höhenkoten) und sage das in quelle. hoehe_m ist die Wandhöhe von der Geländeoberkante bis zur Traufe, ohne Dachfläche.
+- giebel_hoehe_m: nur bei Giebelwänden die Höhe des Dreiecks von der Traufe bis zum First, sonst 0.
+- fenster, tueren: Größe (Breite x Höhe in m) und Anzahl, gleiche Größen zusammenfassen. Nur Öffnungen in der Wandfläche. Dachgauben und Dachflächenfenster nicht zählen. Kleine Lüftungsöffnungen im Sockel (unter 0,3 m²) nicht zählen. Zähle jede Öffnung in der Ansicht, nicht nur die bemaßten.
+- sicherheit: hoch, wenn Länge und Höhe bemaßt sind und die Fenster gezählt werden konnten; sonst mittel oder niedrig.
+- geschosse: Anzahl der Vollgeschosse über Gelände, 0 wenn nicht erkennbar.
+- hinweise: kurz, was unklar oder geschätzt ist.
+Nichts erfinden: Wenn du ein Maß nicht sicher lesen kannst, setze sicherheit auf niedrig und erkläre es in hinweise.`;
+const mockPlan = () => {
+  const reihe = (b, h, n) => ({ breite_m: b, hoehe_m: h, anzahl: n });
+  return {
+    ansichten: [
+      { name: 'Nord', breite_m: 30.2, hoehe_m: 8.9, giebel_hoehe_m: 0, fenster: [reihe(1.35, 1.4, 24), reihe(1.45, 0.8, 6), reihe(1.0, 0.8, 3)], tueren: [reihe(0.85, 1.8, 1)], quelle: 'ATTRAPPE: Beispielwerte nach dem Plan Escher Straße, keine echte Erkennung.', sicherheit: 'mittel' },
+      { name: 'Süd', breite_m: 30.2, hoehe_m: 8.9, giebel_hoehe_m: 0, fenster: [reihe(1.35, 1.4, 27), reihe(1.1, 1.4, 6)], tueren: [reihe(2.25, 2.15, 1)], quelle: 'ATTRAPPE: Beispielwerte nach dem Plan Escher Straße, keine echte Erkennung.', sicherheit: 'mittel' },
+      { name: 'Ost', breite_m: 8.27, hoehe_m: 8.9, giebel_hoehe_m: 3.6, fenster: [reihe(1.34, 1.4, 3), reihe(1.0, 1.16, 1)], tueren: [], quelle: 'ATTRAPPE: Beispielwerte nach dem Plan Escher Straße, keine echte Erkennung.', sicherheit: 'mittel' },
+      { name: 'West', breite_m: 8.27, hoehe_m: 8.9, giebel_hoehe_m: 3.6, fenster: [reihe(1.34, 1.4, 3), reihe(1.0, 1.24, 1)], tueren: [], quelle: 'ATTRAPPE: Beispielwerte nach dem Plan Escher Straße, keine echte Erkennung.', sicherheit: 'mittel' },
+    ],
+    geschosse: 3, hinweise: 'ATTRAPPE: feste Beispielwerte, die Datei wurde nicht gelesen.', mock: true,
+  };
+};
+async function planLesen(dateien) {
+  if (MOCK) return mockPlan();
+  if (!process.env.ANTHROPIC_API_KEY) throw Object.assign(new Error('Kein ANTHROPIC_API_KEY gesetzt. Für einen Test der Oberfläche ohne KI: npm run start:mock'), { status: 503 });
+  client ??= new Anthropic();
+  const inhalt = [];
+  for (const d of dateien) {
+    inhalt.push({ type: 'text', text: 'Datei: ' + d.name });
+    inhalt.push(d.mediaType === 'application/pdf'
+      ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: d.data } }
+      : { type: 'image', source: { type: 'base64', media_type: d.mediaType, data: d.data } });
+  }
+  inhalt.push({ type: 'text', text: 'Gib die Maße aller Fassadenansichten zurück.' });
+  const response = await client.messages.parse({
+    model: MODEL, max_tokens: 16000, system: PLAN_SYSTEM,
+    messages: [{ role: 'user', content: inhalt }],
+    output_config: { effort: 'high', format: PLAN_FORMAT },
+  });
+  if (response.stop_reason === 'refusal') throw Object.assign(new Error('Das Modell hat die Anfrage abgelehnt.'), { status: 422 });
+  if (!response.parsed_output) throw Object.assign(new Error('Antwort des Modells nicht lesbar (stop_reason: ' + response.stop_reason + ').'), { status: 502 });
+  return { ...response.parsed_output, mock: false, model: MODEL, usage: response.usage };
+}
+
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const json = (res, status, obj) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
 
@@ -124,6 +181,17 @@ http.createServer(async (req, res) => {
       const b = JSON.parse(await readBody(req));
       if (!b.image || !/^image\/(jpeg|png|webp|gif)$/.test(b.mediaType) || !(b.width > 0) || !(b.height > 0)) return json(res, 400, { error: 'Ungültige Anfrage' });
       return json(res, 200, await detect(b));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/plan') {
+      if (ACCESS_CODE && req.headers['x-access-code'] !== ACCESS_CODE) return json(res, 401, { error: 'Zugangscode fehlt oder falsch.' });
+      const now = Date.now(); hits = hits.filter((t) => now - t < 3600e3);
+      if (hits.length >= MAX_PER_HOUR) return json(res, 429, { error: 'Stundenlimit erreicht (' + MAX_PER_HOUR + ' Anfragen). Später erneut versuchen.' });
+      hits.push(now);
+      const b = JSON.parse(await readBody(req));
+      const ok = Array.isArray(b.dateien) && b.dateien.length > 0 && b.dateien.length <= 8
+        && b.dateien.every((d) => d && typeof d.data === 'string' && /^(application\/pdf|image\/(jpeg|png|webp|gif))$/.test(d.mediaType));
+      if (!ok) return json(res, 400, { error: 'Ungültige Anfrage: PDF- oder Bilddateien (höchstens 8) erwartet.' });
+      return json(res, 200, await planLesen(b.dateien.map((d) => ({ name: String(d.name || 'plan').slice(0, 80), mediaType: d.mediaType, data: d.data }))));
     }
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html' || /^\/src\/[\w.-]+$/.test(url.pathname))) {
       const f = path.join(root, url.pathname === '/' ? 'index.html' : url.pathname);

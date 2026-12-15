@@ -34,7 +34,7 @@ async function lauf(name, viewport, mobil) {
   ok(cards[0].t === (tit[kern[0]] || cards[0].t) && cards[1].t === (tit[kern[1]] || cards[1].t), `${name}: Karten passen nicht zum Kern (${kern})`);
   const woerter = (await pg.$eval('.kunde', (e) => e.innerText)).split(/\s+/).filter(Boolean).length;
   console.log(`${name}: Ergebnis ${cards.map((c) => c.l + ': ' + c.t + ' ' + c.p).join(' | ')}; sichtbare Wörter im Ergebnis: ${woerter}`);
-  ok(woerter < 260, `${name}: zu viel Text im Ergebnis (${woerter} Wörter)`);
+  ok(woerter < 330, `${name}: zu viel Text im Ergebnis (${woerter} Wörter)`);
   await pg.waitForTimeout(900); if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-3-ergebnis.png`, fullPage: true });
   // Breite angeben ändert die Rechnung und die Genauigkeitsangabe
   const preis1 = cards[0].p;

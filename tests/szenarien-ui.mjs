@@ -54,7 +54,7 @@ for (const s of S) {
   ok(kp.some((t) => t.includes(fmt1(s.wandNetto) + ' m²')), `${s.id}: LCA zeigt Wandfläche ${fmt1(s.wandNetto)} nicht (${kp[0]})`);
   ok(kp.some((t) => t.includes(fmt1(aF) + ' m²')), `${s.id}: LCA zeigt Fensterfläche ${fmt1(aF)} nicht (${kp[1]})`);
   ok(kp.some((t) => t.includes(gk.kurz)), `${s.id}: LCA zeigt Gebäudeklasse ${gk.kurz} nicht`);
-  ok(await pg.$$eval('#tabLca svg.chart', (x) => x.length) >= 1, `${s.id}: LCA ohne Diagramm`);
+  ok(await pg.$$eval('#tabLca svg.chart, #tabLca svg.ring', (x) => x.length) >= 1, `${s.id}: LCA ohne Diagramm`);
   await pg.click('.tabs [data-tab=tabEmpfehlung]'); await pg.waitForTimeout(400);
   const emp = await pg.evaluate(() => { const r = window.KostenUI.ergebnis(), e = r.empfehlung; return { p: e.premium && e.premium.id, pl: e.preisLeistung && e.preisLeistung.id, u: e.umwelt && e.umwelt.id, lcc: r.kandidaten.map((k) => [k.id, k.lcc.gesamt, k.gwp[50].gesamt]) }; });
   const kE = KO.empfehlung(KO.kandidaten({ bezugsflaeche_m2: s.wandNetto, varianten: kern }), { zeitraum: 50 }), kK = KO.kandidaten({ bezugsflaeche_m2: s.wandNetto, varianten: kern });

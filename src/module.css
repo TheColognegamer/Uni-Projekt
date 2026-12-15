@@ -337,3 +337,6 @@ table.vergleich tr.unzul td:first-child b { text-decoration: line-through; }
 .lcc table.lcc-tab { min-width: 1080px; }
 .lcc table.vergleich td small { font-weight: 400; }
 .lcc .gewichte input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--brand); }
+
+/* ---------- Anpassung beim Zusammenführen: Handybreite ohne seitliches Scrollen ---------- */
+@media (max-width: 560px) { .lca .fensterbild { flex-wrap: wrap; min-width: 0; } .lca .fensterbild p { min-width: 0; flex: 1 1 140px; } }

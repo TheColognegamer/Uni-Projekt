@@ -11,9 +11,12 @@ Alle Bausteine sind jetzt **in einem Branch** zusammengeführt: `claude/relaxed-
 | Baustein | Herkunft |
 |---|---|
 | **Aufmaß** (Foto, KI-Erkennung, m²) | dieser Branch |
-| **Sanierung** (U-Werte, Dämmdicken, Fenster, Brandschutz) | Branch `claude/arbeitsbereich` |
-| **LCA** (CO₂-Vergleich) | Branch `LCA-Berechnung` |
-| **Kosten und Empfehlung** (neu, aus der Kosten-Excel) | dieser Branch |
+| **Sanierung** (U-Werte, Dämmdicken, Fenster, Brandschutz, mehrere Außenwände) | Branch `claude/U-Werte` (Moritz, vorher `claude/arbeitsbereich`) |
+| **LCA** (CO₂-Vergleich, Konfigurator) | Branch `LCA-Berechnung` (Iris) |
+| **LCC** (Lebenszykluskosten, Reiter „LCC“) | Branch `LCC-Berechnung` |
+| **Kosten und Empfehlung** (aus der Kosten-Excel) | dieser Branch |
+
+Letzter Abgleich: 15.12.2026, alle drei Branches mit ihrem neuesten Stand übernommen.
 
 - Die Module Sanierung und LCA wurden **kopiert** (zusammengeführt), in den anderen Branches wurde **nichts verändert**.
 - Wer in seinem Branch weiterarbeitet: Änderungen kommen **nicht automatisch** hierher. Dann in diesem Branch `git merge origin/<branchname>` ausführen (oder Bescheid sagen).
@@ -21,7 +24,7 @@ Alle Bausteine sind jetzt **in einem Branch** zusammengeführt: `claude/relaxed-
 
 ## Zwei Ansichten
 - **Einfache Ansicht (Standard):** 1. Foto, 2. Angaben (Baujahr, Stockwerke, Wandart, optional Hauswandbreite), 3. Empfehlung. Wenig Text, für Kunden gedacht.
-- **Expertenansicht:** oben rechts auf „Expertenansicht“ klicken (oder `?experte=1` an die Adresse hängen). Dann gibt es vier Reiter: Aufmaß, Sanierung, LCA, Empfehlung mit allen Zahlen, Annahmen und änderbaren Gewichten. Hier kann man alles nachprüfen.
+- **Expertenansicht:** oben rechts auf „Expertenansicht“ klicken (oder `?experte=1` an die Adresse hängen). Dann gibt es fünf Reiter: Aufmaß, Sanierung, LCA, LCC, Empfehlung mit allen Zahlen, Annahmen und änderbaren Gewichten. Hier kann man alles nachprüfen.
 
 ## So starten (Mac, Windows, Linux)
 

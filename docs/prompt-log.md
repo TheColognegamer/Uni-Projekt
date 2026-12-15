@@ -337,3 +337,11 @@ Es müssen **nicht alle** Prompts erfasst werden – nur repräsentative und fü
 - **Vorher verworfen:** Ein erster Versuch, die Empfehlungskarten auf die LCC-Werte umzustellen, wurde auf Wunsch nicht übernommen („genau so wie im Branch bei Rebecca“).
 - **Prüfung:** `npm test`; Browsertests angepasst (`kunde.mjs`: Karte = günstigste Variante des Moduls LCC, Preis = LCC gesamt, Liste vollständig, kein Reiter Empfehlung; `waende.mjs`: LCC über beide Wände; `szenarien-ui.mjs` und `integration.mjs`: Reiter LCC statt Empfehlung).
 
+
+### P-45 · Zurück im Kundenablauf, Baujahr wie im Modul Sanierung · 15.12.2026 · Nicolai
+- **Ziel:** In der einfachen Ansicht zurückgehen können; Baujahr-Eingabe passend zum Toolnamen (1950er- bis 1970er-Jahre).
+- **Prompt (Kurzfassung):** „und man kann in der einfachen ansicht nicht zurück klicken“ · „das macht dann aber keinen sinn oder nd Baujahre von 1800 bis 2030 sind eingebbar“
+- **KI-Ergebnis:** Knopf „Zurück“ im Schritt Angaben, erledigte Fortschrittspunkte anklickbar, Zurück-/Vorwärts-Taste von Browser und Handy wechselt zwischen Foto, Angaben und Ergebnis (Angaben bleiben erhalten). Baujahr wie bei Moritz (`sanierung-einfach.js`): 1800 bis aktuelles Jahr, Hinweis „Das Tool ist auf Bestand von 1950 bis 1970 ausgelegt, rechnet aber auch andere Baujahre.“
+- **Fehler der KI:** Erster Entwurf drückte am Handy den Knopf „Ergebnis anzeigen“ aus dem Bild (große Knöpfe sind dort auf volle Breite gestellt), und die Scroll-Wiederherstellung des Browsers kollidierte mit dem Hochscrollen. Beides durch den erweiterten Test `tests/kunde.mjs` gefunden und behoben.
+- **Prüfung:** `tests/kunde.mjs` (66 Prüfungen inkl. Zurück/Vorwärts und Baujahr), `waende.mjs`, `integration.mjs`, `szenarien-ui.mjs`, `sanierung-einfach.mjs`, `e2e.mjs`, `npm test`.
+- **Betroffene Dateien:** `index.html`, `src/kunde.js`, `src/kunde.css`, `tests/kunde.mjs`.

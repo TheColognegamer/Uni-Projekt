@@ -90,8 +90,9 @@
         <h2>Ein paar Angaben zu Ihrem Haus</h2>
         <div class="k-feld">
           <label for="kBaujahr">Baujahr</label>
-          <span class="field"><input id="kBaujahr" type="number" min="1800" max="2030" step="1" value="1960" inputmode="numeric"></span>
-          <p class="k-klein">Möglich sind Baujahre von 1800 bis 2030.</p>
+          <span class="field"><input id="kBaujahr" type="number" min="1800" max="2026" step="1" value="1960" inputmode="numeric"></span>
+          <p class="k-klein" id="kBaujahrHinweis">Möglich sind Baujahre von 1800 bis 2026.</p>
+          <p class="k-klein" id="kBaujahrAusserhalb" hidden>Das Tool ist auf Bestand von 1950 bis 1970 ausgelegt, rechnet aber auch andere Baujahre.</p>
         </div>
         <div class="k-feld">
           <label>Stockwerke</label>

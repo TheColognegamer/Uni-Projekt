@@ -20,7 +20,11 @@ async function lauf(name, viewport, mobil) {
   await pg.waitForSelector('.k-step[data-step=fragen]:not([hidden])', { timeout: 15000 });
   ok(await pg.$eval('#kPreview', (c) => c.width > 100), `${name}: Vorschau leer`);
   ok(!(await sichtbar(pg, '#kBreitePflicht')), `${name}: Breite fälschlich Pflicht`);
-  await pg.fill('#kBaujahr', '1956'); await pg.click('[data-g="1"]'); await pg.click('[data-g="-1"]');
+  // Baujahr wie im Modul Sanierung: Hinweis außerhalb 1950–1970, Zukunft gesperrt
+  await pg.fill('#kDicke', '36.5'); await pg.fill('#kBaujahr', '1985'); ok(await pg.isVisible('#kBaujahrAusserhalb') && !(await pg.isDisabled('#kWeiter')), `${name}: Hinweis Baujahr außerhalb 1950–1970 fehlt`);
+  await pg.fill('#kBaujahr', String(new Date().getFullYear() + 1)); ok(await pg.isDisabled('#kWeiter'), `${name}: Baujahr in der Zukunft möglich`);
+  await pg.fill('#kDicke', '');
+  await pg.fill('#kBaujahr', '1956'); ok(!(await pg.isVisible('#kBaujahrAusserhalb')), `${name}: Hinweis Baujahr trotz 1956`); await pg.click('[data-g="1"]'); await pg.click('[data-g="-1"]');
   // Wandstärke ist Pflicht: ohne Angabe bleibt „Empfehlung anzeigen“ gesperrt
   ok(await pg.isDisabled('#kWeiter'), `${name}: Weiter ohne Wandstärke möglich`);
   await pg.fill('#kDicke', '5'); ok(await pg.isDisabled('#kWeiter') && await pg.isVisible('#kDickeFehler'), `${name}: ungültige Wandstärke nicht abgefangen`);

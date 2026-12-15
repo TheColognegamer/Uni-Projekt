@@ -20,6 +20,9 @@
   $('modeBtn').addEventListener('click', () => modus(!document.body.classList.contains('experte')));
 
   // ---------- Zustand ----------
+  // Baujahr wie im Modul Sanierung (Moritz, sanierung-einfach.js): 1800 bis zum aktuellen Jahr, Hinweis außerhalb 1950–1970
+  const JMIN = 1800, JMAX = new Date().getFullYear();
+  $('kBaujahr').max = JMAX; $('kBaujahrHinweis').textContent = `Möglich sind Baujahre von ${JMIN} bis ${JMAX}.`;
   const Q = { baujahr: 1960, geschosse: 3, wand: 'mauerwerk', breite: null, dicke: null };
   let schritt = 'start', gesehenBusy = false, breitePflicht = false, ki = true;
   // Mehrere Außenwände: jedes Foto gehört zu einer Wand im Modul Sanierung (SanierungUI). extra = Index der gerade hinzugefügten Wand
@@ -201,7 +204,9 @@
   function pruefeFormular() {
     const dickeOk = Q.dicke >= 10 && Q.dicke <= 100; // Pflichtangabe: Wandstärke ohne Putz
     $('kDickeFehler').hidden = dickeOk || $('kDicke').value.trim() === '';
-    const ok = Q.baujahr >= 1800 && Q.baujahr <= 2030 && Q.geschosse >= 1 && dickeOk && (!breitePflicht || Q.breite > 0);
+    const jahrOk = Q.baujahr >= JMIN && Q.baujahr <= JMAX;
+    $('kBaujahrAusserhalb').hidden = !jahrOk || (Q.baujahr >= 1950 && Q.baujahr <= 1970);
+    const ok = jahrOk && Q.geschosse >= 1 && dickeOk && (!breitePflicht || Q.breite > 0);
     $('kWeiter').disabled = !ok;
   }
   $('kBaujahr').addEventListener('input', () => { Q.baujahr = parseInt($('kBaujahr').value, 10) || 0; pruefeFormular(); });

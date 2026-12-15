@@ -89,7 +89,9 @@ async function lauf(name, viewport, mobil) {
   ok(await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])', { timeout: 5000 }).then(() => true, () => false), `${name}: Rückschalten zeigt das Ergebnis nicht mehr`);
   // Breite angeben ändert die Rechnung und die Genauigkeitsangabe
   const preis1 = cards[0].p;
-  await pg.click('.k-dots li[data-n="1"]'); await pg.fill('#kBreite', '12'); await pg.click('#kWeiter');
+  await pg.click('.k-dots li[data-n="1"]'); const liste1 = await pg.textContent('#kWaendeListe'); await pg.fill('#kBreite', '12'); await pg.waitForTimeout(200);
+  ok((await pg.textContent('#kWaendeListe')) !== liste1, `${name}: Breite wirkt nicht sofort auf die Angabe je Wand (${liste1})`);
+  await pg.click('#kWeiter');
   ok((await swSchritt(pg)) === 'ergebnis', `${name}: Angaben nach dem Foto nicht erhalten`);
   await pg.click('#kZumErgebnis'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
   const preis2 = await pg.$eval('.k-card .k-preis', (e) => e.textContent);

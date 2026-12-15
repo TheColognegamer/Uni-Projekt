@@ -378,3 +378,10 @@ Es müssen **nicht alle** Prompts erfasst werden – nur repräsentative und fü
 - **Prompt (Kurzfassung):** „wie kann ich fenster bei der erkennung rausnehmen“ · „ich erkenne aber in der ansicht nicht welches fenster 1 2 3 etc ist“
 - **KI-Ergebnis:** Die Beschriftung im Bild nennt jetzt die Nummer der Liste („Fenster 3 · 3,01 m²“). Löschen weiterhin über ✕ in der Liste (Reiter Aufmaß, Expertenansicht). Zusätzlich neuer Test mit Foto Escher Straße (Ansicht Nord, rechts der Regenrinne) gegen die Ansichtspläne: Wand netto Soll ca. 65,3 m², mit Breite 9,21 m ca. 60,4 m² (−7,5 %).
 - **Betroffene Dateien:** `src/app.js`.
+
+### P-50 · Breite gilt sofort, Genauigkeitstabelle um Escher Straße ergänzt · 15.12.2026 · Nicolai
+- **Prompt (Kurzfassung):** „und wie viel ist die breite?“ · „das ist mit 9,2“ · „genauigkeit eintragen in die excel“
+- **KI-Ergebnis:** Die Hauswandbreite wirkt jetzt sofort beim Tippen (Bild, Flächen und die Angabe je Wand), nicht erst nach „Weiter“; im Screenshot mit 9,2 m stand noch die Schätzung ohne Breite (134,2 m²). `docs/validierung/Genauigkeit_Wandflaeche.xlsx` Zeile 2: Escher Straße 154, Ansicht Nord rechts der Regenrinne. Genauer Wert 65,3 m² (aus dem Plan, ca. ±3 %), KI ohne Breite 134,2 m² (+105,5 %), mit Breite 9,2 m (Simulation mit von Hand markierten Flächen) 60,4 m² (−7,5 %). Der Lauf mit der echten Erkennung und Breite steht noch aus.
+- **Fehler der KI:** Breite aus dem Plan abgelesen, Lage der Regenrinne dabei geschätzt.
+- **Prüfung:** `tests/kunde.mjs` (111 Prüfungen), `waende.mjs`.
+- **Betroffene Dateien:** `src/kunde.js`, `tests/kunde.mjs`, `docs/validierung/Genauigkeit_Wandflaeche.xlsx`.

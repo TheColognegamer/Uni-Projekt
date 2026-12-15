@@ -250,7 +250,11 @@
   function pruefeFormular() {
     $('kWeiter').disabled = breitePflicht && !(Q.breite > 0);
   }
-  $('kBreite').addEventListener('input', () => { const v = parseFloat($('kBreite').value.replace(',', '.')); Q.breite = v > 0 ? v : null; pruefeFormular(); });
+  // Die Breite gilt sofort: Bild, Flächen und die Angabe je Wand rechnen mit dem neuen Maßstab (nicht erst nach „Weiter“)
+  $('kBreite').addEventListener('input', () => {
+    const v = parseFloat($('kBreite').value.replace(',', '.')); Q.breite = v > 0 ? v : null; pruefeFormular();
+    if (Q.breite || !breitePflicht) { massstab(); vorschau(); waendeListe(); }
+  });
   const feld = (id, wert) => { const el = $(id); el.value = String(wert); el.dispatchEvent(new Event('input', { bubbles: true })); };
 
   // Maßstab der gerade angezeigten Wand: gemessene Breite, sonst KI-Schätzung

@@ -330,3 +330,10 @@ table.vergleich tr.unzul td:first-child b { text-decoration: line-through; }
 .lca .aussagen { max-width: 820px; margin: 6px 0 12px; padding: 10px 14px; border-left: 3px solid var(--ok); background: var(--surface-2); border-radius: var(--r-s); }
 .lca .aussagen p { margin: 4px 0; font-size: 14px; line-height: 1.45; }
 .lca .aussagen .unzul { display: inline; margin: 0; }
+/* ---- Reiter „LCC“ ---- */
+.lcc .chart { display: block; width: 100%; max-width: 900px; height: auto; color: var(--fg); margin-top: 8px; }
+.lcc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.lcc-kpis .stat { background: var(--surface-2); border-radius: var(--r-m); padding: 12px 14px; }
+.lcc table.lcc-tab { min-width: 1080px; }
+.lcc table.vergleich td small { font-weight: 400; }
+.lcc .gewichte input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--brand); }

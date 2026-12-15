@@ -5,16 +5,17 @@ Projekt: Lebenszyklusvergleich von Fassadensystemen.
 Web-App (reines HTML/JS, kein Build) für das **Fassadenaufmaß per Foto** mit anschließender Sanierungs- und CO₂-Bewertung.
 **Zwei Ansichten.** Standard ist der **einfache Ablauf für Kunden**: Foto aufnehmen, drei Angaben (Baujahr, Stockwerke, Wandart; optional die Breite der Hauswand), dann drei Empfehlungen (beste Qualität, bestes Preis-Leistungs-Verhältnis, am umweltfreundlichsten) mit Preis und CO₂. Oben rechts schaltet **„Expertenansicht“** auf die Reiter um (auch per Adresse: `http://localhost:8000/?experte=1`). Die Wahl wird im Browser gemerkt.
 
-Die Expertenansicht enthält alle Module, vier Reiter:
+Die Expertenansicht enthält alle Module, fünf Reiter:
 
 | Reiter | Inhalt | Code |
 |---|---|---|
 | **Aufmaß** | Foto → Maßstab/Entzerrung → Fassade, Fenster, Türen → m² (mit KI-Vorschlag) | `src/app.js`, `src/geometry.js`, `server.mjs` |
 | **Sanierung** | Bestandswand (U-Wert), Dämmdicke nach GModG, Fenster, Brandschutz, Zusammenfassung/PDF | `src/bauphysik.js`, `src/sanierung-ui.js`, `src/pdf*.js` |
 | **LCA** | GWP-Vergleich WDVS/VHF/Fenster für 30 und 50 Jahre (ÖKOBAUDAT) | `src/lca*.js` |
+| **LCC** | Lebenszykluskosten je Variante über 20/30/50 Jahre (DIN EN ISO 15686-5, DIN EN 16627): Investition, Instandhaltung, Ersatz, Heizenergie, Rückbau/Restwert als Barwert, Vergleich mit dem ungedämmten Bestand | `src/lcc*.js` |
 | **Empfehlung** | Kosten (Excel), Qualität, Treibhausgase; drei Empfehlungen: Premium, Preis-Leistung, Umweltfreundlichste | `src/kosten*.js` |
 
-Datenfluss: Aufmaß ─`flaechen`→ Sanierung ─`sanierung`→ LCA und Kosten/Empfehlung. Schnittstellen: `docs/schnittstelle-aufmass.md`, `docs/schnittstelle-sanierung.md`, `docs/schnittstelle-lca.md`, `docs/schnittstelle-kosten.md`. Gemeinsames Aussehen: `src/design.css` (`docs/design-system.md`).
+Datenfluss: Aufmaß ─`flaechen`→ Sanierung ─`sanierung`→ LCA, LCC und Kosten/Empfehlung. Schnittstellen: `docs/schnittstelle-aufmass.md`, `docs/schnittstelle-sanierung.md`, `docs/schnittstelle-lca.md`, `docs/schnittstelle-lcc.md`, `docs/schnittstelle-kosten.md`. Gemeinsames Aussehen: `src/design.css` (`docs/design-system.md`).
 Hinweis: Die Module Sanierung und LCA wurden aus den Branches `claude/arbeitsbereich` und `LCA-Berechnung` **kopiert** (nur gelesen, dort wurde nichts verändert). Weiterentwicklung dort muss hier nachgezogen werden.
 
 **Für das Team:** Schritt-für-Schritt-Anleitung zum Ausprobieren in `docs/anleitung-team.md`.
@@ -79,8 +80,13 @@ Zwei Ansichten: Fassaden-Konfigurator (zuerst eine Konfiguration; zwei Vorlagen 
 **Nutzungsdauern** nach BBSR-Tabelle „Nutzungsdauern von Bauteilen“, Stand 13.03.2026 ([nachhaltigesbauen.de](https://www.nachhaltigesbauen.de/austausch/nutzungsdauern-von-bauteilen/)), mit Code je Schicht; „≥ 50“ wird als 50 a gerechnet, Holzbekleidung nach Fachregel FR01. Die Excel rechnet mit denselben Daten (graues EPS, BBSR 2026, Holz-Alu-Fenster); der Test gleicht alle 24 Varianten mit den Excel-Werten ab und prüft die BBSR-Werte zusätzlich per Handrechnung.
 **Annahmen ändern:** nur in `src/lca-data.js`, danach `node tests/lca.test.js`. Grundlage: `docs/LCA_Fassadensanierung_WDVS_VHF.xlsx` (Iris). Die App liest die Excel nicht ein; Werte sind in `src/lca-data.js` übertragen, der Test vergleicht gegen die Excel-Ergebnisse. Änderungen daher in beiden nachziehen.
 
+## LCC · Lebenszykluskosten (Reiter „LCC“)
+Barwertmethode nach **DIN EN ISO 15686-5**, Gliederung nach den Lebenszyklusphasen der **DIN EN 16627**: Investition A (aus dem Kosten-Modul, Excel-Blatt LCC), Instandhaltung B2, Reparatur B3, Ersatz B4 (Nutzungsdauer wie LCA), Heizenergie durch die Wand B6 (U-Wert aus dem Modul Sanierung) und Rückbau C bzw. Restwert. Vergleich mit dem ungedämmten Bestand (Ersparnis, dynamische Amortisation), Diagramme je Phase und über die Jahre, Zahlungsplan je Variante.
+Zins, Preissteigerungen, Energiepreis, Gradtagzahl, Nutzungsdauern und Restwert sind im Reiter änderbar; alle weiteren Annahmen mit Fundstelle in `src/lcc-data.js`. Details: `docs/schnittstelle-lcc.md`.
+
 ## Tests
 ```bash
+node tests/lcc.test.js        # LCC: Handrechnung je Phase, Restwert, Bestand, Barwertfaktor, Kette mit dem Modul Sanierung
 node tests/bauphysik.test.js  # U-Werte und Dämmdicken gegen Handrechnung
 node tests/gebaeude.test.js   # mehrere Außenwände: je Wand gleich Rechenkern, Summen, flächengewichtete Werte
 node tests/pdf.test.js        # PDF-Bericht (Aufbau, Zeichensatz, Querverweise)

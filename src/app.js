@@ -236,7 +236,7 @@
       drawPoly(s.pts, COLORS[s.kind], true, true);
       if (S.calib.H) {
         const c = s.pts.reduce((a, p) => [a[0] + p[0] / s.pts.length, a[1] + p[1] / s.pts.length], [0, 0]);
-        const fs = Math.max(13, cv.width / 68), txt = fmt(areaOf(s.pts)) + ' m²';
+        const fs = Math.max(13, cv.width / 68), txt = LABEL[s.kind] + ' ' + nr(i) + ' · ' + fmt(areaOf(s.pts)) + ' m²';
         ctx.font = `600 ${fs}px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const w = ctx.measureText(txt).width + fs, h = fs * 1.7, x = c[0] - w / 2, y = c[1] - h / 2, rad = h / 2;
         ctx.beginPath(); ctx.moveTo(x + rad, y); ctx.arcTo(x + w, y, x + w, y + h, rad); ctx.arcTo(x + w, y + h, x, y + h, rad); ctx.arcTo(x, y + h, x, y, rad); ctx.arcTo(x, y, x + w, y, rad); ctx.closePath();

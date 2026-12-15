@@ -372,3 +372,9 @@ Es müssen **nicht alle** Prompts erfasst werden – nur repräsentative und fü
 - **Betroffene Dateien:** `src/kunde.js`, `src/kunde.css`, `tests/kunde.mjs`, README, `docs/anleitung-team.md`. Nicht geändert: Module der anderen.
 
 - **Nachtrag P-48:** Felder „Fläche und Fenster“ zeigen nach dem Aufmaß die Fassadenfläche **mit** Fenstern (Wand netto + Fenster, z. B. 58,0 m²) und gerundete Fenstermaße. Beim Beispielhaus wird das Breitenfeld durch einen Hinweis ersetzt, weil dort die Maße vorgegeben sind und eine Breitenangabe nichts bewirkte.
+
+### P-49 · Flächen im Aufmaß-Bild nummeriert · 15.12.2026 · Nicolai
+- **Ziel:** Beim Löschen erkannter Fenster erkennen, welcher Eintrag der Liste welches Fenster im Bild ist.
+- **Prompt (Kurzfassung):** „wie kann ich fenster bei der erkennung rausnehmen“ · „ich erkenne aber in der ansicht nicht welches fenster 1 2 3 etc ist“
+- **KI-Ergebnis:** Die Beschriftung im Bild nennt jetzt die Nummer der Liste („Fenster 3 · 3,01 m²“). Löschen weiterhin über ✕ in der Liste (Reiter Aufmaß, Expertenansicht). Zusätzlich neuer Test mit Foto Escher Straße (Ansicht Nord, rechts der Regenrinne) gegen die Ansichtspläne: Wand netto Soll ca. 65,3 m², mit Breite 9,21 m ca. 60,4 m² (−7,5 %).
+- **Betroffene Dateien:** `src/app.js`.

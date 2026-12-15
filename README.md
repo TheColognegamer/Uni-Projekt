@@ -3,7 +3,7 @@
 Projekt: Lebenszyklusvergleich von Fassadensystemen.
 
 Web-App (reines HTML/JS, kein Build) für das **Fassadenaufmaß per Foto** mit anschließender Sanierungs- und CO₂-Bewertung.
-**Zwei Ansichten.** Standard ist der **einfache Ablauf für Kunden**: Foto aufnehmen, drei Angaben (Baujahr, Stockwerke, Wandart; optional die Breite der Hauswand), dann das Ergebnis: Lebenszykluskosten der Dämmvarianten aus dem Modul LCC (günstigste Variante über die Jahre und Vergleichsliste) und die CO₂-Bilanz aus dem Modul LCA. Mehrere Außenwände: je Hausseite ein Foto. Oben rechts schaltet **„Expertenansicht“** auf die Reiter um (auch per Adresse: `http://localhost:8000/?experte=1`). Die Wahl wird im Browser gemerkt.
+**Zwei Ansichten.** Standard ist der **einfache Ablauf für Kunden**: Foto aufnehmen (optional die Breite der Hauswand als Maßstab), dann die Angaben über die Schritt-für-Schritt-Abfrage des Moduls Sanierung (Baujahr, Geschosse, Außenwände mit Wandstärke, Wandaufbau, Fläche und Fenstern, Fenstertyp, Dämmung nach GModG; dieselbe Abfrage wie im Reiter Sanierung, nur eingehängt), dann das Ergebnis: Lebenszykluskosten der Dämmvarianten aus dem Modul LCC (günstigste Variante über die Jahre und Vergleichsliste) und die CO₂-Bilanz aus dem Modul LCA. Mehrere Außenwände: je Hausseite ein Foto. Oben rechts schaltet **„Expertenansicht“** auf die Reiter um (auch per Adresse: `http://localhost:8000/?experte=1`). Die Wahl wird im Browser gemerkt.
 
 Die Expertenansicht enthält alle Module, vier Reiter:
 
@@ -90,7 +90,7 @@ node tests/bauphysik.test.js  # U-Werte und Dämmdicken gegen Handrechnung
 node tests/gebaeude.test.js   # mehrere Außenwände: je Wand gleich Rechenkern, Summen, flächengewichtete Werte
 node tests/pdf.test.js        # PDF-Bericht (Aufbau, Zeichensatz, Querverweise)
 node tests/lca.test.js        # LCA-Rechnung gegen die Excel (24 Varianten), 30/50 Jahre
-node tests/kunde.mjs <foto.png> [bildordner]   # einfacher Kundenablauf, Fehlerfall, Umschalter (Attrappe)
+node tests/kunde.mjs <foto.png> [bildordner]   # einfacher Kundenablauf (Foto, Abfrage Modul Sanierung, Ergebnis), Zurück, Fehlerfall, Umschalter (Attrappe)
 node tests/waende.mjs <foto.png> [bildordner]  # mehrere Außenwände: je Wand ein Foto, Kosten je Wand, Wechsel der Zielwand
 node tests/kosten.test.js     # Preisdaten/Investition gegen die Excel (Blatt LCC), vom LCC genutzt
 node tests/szenarien.test.js  # fünf erfundene Gebäude: Handrechnung, Invarianten, Größenordnungen (Kette U-Wert → LCA)

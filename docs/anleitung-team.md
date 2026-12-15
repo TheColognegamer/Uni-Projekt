@@ -23,8 +23,8 @@ Letzter Abgleich: 15.12.2026, alle drei Branches mit ihrem neuesten Stand übern
 - Die Daten laufen so: Aufmaß → Sanierung → LCA und LCC. Details: `docs/schnittstelle-*.md`.
 
 ## Zwei Ansichten
-- **Mehrere Außenwände:** Für jede Hausseite ein eigenes Foto. In der einfachen Ansicht unter dem Foto „+ Weitere Außenwand fotografieren“, in der Expertenansicht oben im Reiter Aufmaß die Wand wählen. Die Empfehlung rechnet über alle Wände.
-- **Einfache Ansicht (Standard):** 1. Foto, 2. Angaben (Baujahr, Stockwerke, Wandart, optional Hauswandbreite), 3. Ergebnis (Kosten über die Jahre und CO₂). Wenig Text, für Kunden gedacht.
+- **Mehrere Außenwände:** Für jede Hausseite ein eigenes Foto. In der einfachen Ansicht unter dem Foto „+ Weitere Außenwand fotografieren“, in der Expertenansicht oben im Reiter Aufmaß die Wand wählen. In der Abfrage hat jede Wand „Mit Foto aufmessen“. Kosten und CO₂ rechnen über alle Wände.
+- **Einfache Ansicht (Standard):** 1. Foto (optional Hauswandbreite), 2. Angaben: die Schritt-für-Schritt-Abfrage aus Moritz' Modul Sanierung (Baujahr, Geschosse, Außenwände, Wandstärke, Wandaufbau, Fläche, Fenster), 3. Ergebnis (Kosten über die Jahre und CO₂). Jede Angabe wird nur einmal abgefragt; Expertenansicht und einfache Ansicht zeigen dieselben Werte.
 - **Expertenansicht:** oben rechts auf „Expertenansicht“ klicken (oder `?experte=1` an die Adresse hängen). Dann gibt es vier Reiter: Aufmaß, Sanierung, LCA, LCC mit allen Zahlen und Annahmen. Hier kann man alles nachprüfen.
 
 ## So starten (Mac, Windows, Linux)

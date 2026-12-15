@@ -1,4 +1,4 @@
-// Einfacher Kundenablauf im Browser: Foto -> Angaben -> Empfehlung (Attrappe), Fehlerfall ohne Erkennung, Umschalter zur Expertenansicht.
+// Einfacher Kundenablauf im Browser: Foto -> Angaben (Abfrage Modul Sanierung) -> Ergebnis LCC/CO₂ (Attrappe), Fehlerfall ohne Erkennung, Umschalter zur Expertenansicht.
 // Aufruf: node tests/kunde.mjs foto.png [bildordner]
 import { createRequire } from 'module'; import { spawn } from 'node:child_process'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -7,6 +7,19 @@ const start = async (port, env) => { const p = spawn('node', ['server.mjs'], { e
 const srv = await start(8210, { MOCK: '1' }), srv2 = await start(8211, { MOCK: '0' });
 const b = await chromium.launch(); const probs = []; let n = 0; const ok = (c, t) => { n++; if (!c) probs.push(t); };
 const sichtbar = (pg, sel) => pg.locator(sel).first().isVisible();
+// Angaben = Abfrage des Moduls Sanierung (Moritz) bis „Dämmung nach GModG“, dann „Kosten und CO₂ anzeigen“
+const swSchritt = (pg) => pg.evaluate(() => { const e = [...document.querySelectorAll('#kunde #sanEinfach .sw-step')].find((x) => !x.hidden); return e ? e.dataset.step : null; });
+async function abfrage(pg, { baujahr = '1956', dicke = '36.5' } = {}) {
+  await pg.waitForSelector('#kunde > .k-step[data-step=angaben]:not([hidden]) #sanEinfach .sw-step:not([hidden])');
+  for (let k = 0; k < 40; k++) {
+    const st = await swSchritt(pg);
+    if (st === 'ergebnis') break;
+    if (st === 'baujahr') await pg.fill('#wBaujahr', baujahr);
+    if (st === 'dicke') await pg.fill('#wDicke', dicke);
+    await pg.click('#wWeiter'); await pg.waitForTimeout(60);
+  }
+  await pg.click('#kZumErgebnis'); await pg.waitForSelector('#kunde > .k-step[data-step=ergebnis]:not([hidden])');
+}
 async function lauf(name, viewport, mobil) {
   const ctx = await b.newContext({ viewport, deviceScaleFactor: 1.5, isMobile: mobil, hasTouch: mobil }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
@@ -15,22 +28,22 @@ async function lauf(name, viewport, mobil) {
   ok(await sichtbar(pg, '.k-step[data-step=start]'), `${name}: Startschritt nicht sichtbar`);
   ok(!(await sichtbar(pg, '.topbar .tabs')) && !(await sichtbar(pg, '#tabAufmass')), `${name}: Expertenelemente sichtbar`);
   if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-1-start.png` });
-  // Foto -> Angaben
+  // Foto prüfen (Aufmaß) -> Angaben (Abfrage Modul Sanierung) -> Ergebnis
   await pg.setInputFiles('#snap', photo);
-  await pg.waitForSelector('.k-step[data-step=fragen]:not([hidden])', { timeout: 15000 });
+  await pg.waitForSelector('.k-step[data-step=foto]:not([hidden])', { timeout: 15000 });
   ok(await pg.$eval('#kPreview', (c) => c.width > 100), `${name}: Vorschau leer`);
-  ok(!(await sichtbar(pg, '#kBreitePflicht')), `${name}: Breite fälschlich Pflicht`);
-  // Baujahr wie im Modul Sanierung: Hinweis außerhalb 1950–1970, Zukunft gesperrt
-  await pg.fill('#kDicke', '36.5'); await pg.fill('#kBaujahr', '1985'); ok(await pg.isVisible('#kBaujahrAusserhalb') && !(await pg.isDisabled('#kWeiter')), `${name}: Hinweis Baujahr außerhalb 1950–1970 fehlt`);
-  await pg.fill('#kBaujahr', String(new Date().getFullYear() + 1)); ok(await pg.isDisabled('#kWeiter'), `${name}: Baujahr in der Zukunft möglich`);
-  await pg.fill('#kDicke', '');
-  await pg.fill('#kBaujahr', '1956'); ok(!(await pg.isVisible('#kBaujahrAusserhalb')), `${name}: Hinweis Baujahr trotz 1956`); await pg.click('[data-g="1"]'); await pg.click('[data-g="-1"]');
-  // Wandstärke ist Pflicht: ohne Angabe bleibt „Empfehlung anzeigen“ gesperrt
-  ok(await pg.isDisabled('#kWeiter'), `${name}: Weiter ohne Wandstärke möglich`);
-  await pg.fill('#kDicke', '5'); ok(await pg.isDisabled('#kWeiter') && await pg.isVisible('#kDickeFehler'), `${name}: ungültige Wandstärke nicht abgefangen`);
-  await pg.fill('#kDicke', '36.5'); ok(!(await pg.isDisabled('#kWeiter')), `${name}: Weiter trotz Wandstärke gesperrt`);
-  if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-2-angaben.png` });
-  await pg.click('#kWeiter'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
+  ok(!(await sichtbar(pg, '#kBreitePflicht')) && !(await pg.isDisabled('#kWeiter')), `${name}: Breite fälschlich Pflicht`);
+  ok(!(await pg.$('#kBaujahr')) && !(await pg.$('#kDicke')), `${name}: eigene Abfrage von Baujahr/Wandstärke noch vorhanden (doppelt zum Modul Sanierung)`);
+  if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-2-foto.png` });
+  await pg.click('#kWeiter');
+  await pg.waitForSelector('#kunde > .k-step[data-step=angaben]:not([hidden]) #sanEinfach .sw-step[data-step=baujahr]:not([hidden])');
+  ok(await sichtbar(pg, '#kZumFoto') && !(await sichtbar(pg, '#kZumErgebnis')), `${name}: Knöpfe der Abfrage falsch (Zurück zum Foto / Kosten)`);
+  // Baujahr: Logik des Moduls Sanierung (Pflicht, Hinweis außerhalb 1950–1970)
+  ok(await pg.isDisabled('#wWeiter'), `${name}: Weiter ohne Baujahr möglich`);
+  await pg.fill('#wBaujahr', '1985'); ok(/1950 bis 1970/.test(await pg.textContent('#wKlasse')), `${name}: Hinweis Baujahr außerhalb 1950–1970 fehlt`);
+  if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-3-angaben.png` });
+  await abfrage(pg);
+  ok(!(await pg.isVisible('#tabSanierung')), `${name}: Reiter Sanierung in der einfachen Ansicht sichtbar`);
   const cards = await pg.$$eval('.k-card', (e) => e.map((x) => ({ t: x.querySelector('h3').textContent, l: [...x.querySelectorAll('.k-label')].map((y) => y.textContent).join(' + '), p: x.querySelector('.k-preis').textContent })));
   ok(cards.length === 1 && /^ca\. [\d.]+ €$/.test(cards[0].p), `${name}: eine Karte (günstigste über die Jahre) mit Preis erwartet, bekommen ${JSON.stringify(cards)}`);
   // Kosten wie im Reiter LCC (Rebecca): günstigste zulässige Variante und Liste aller zulässigen Varianten
@@ -42,23 +55,33 @@ async function lauf(name, viewport, mobil) {
   const woerter = (await pg.$eval('.kunde', (e) => e.innerText)).split(/\s+/).filter(Boolean).length;
   console.log(`${name}: Ergebnis ${cards.map((c) => c.l + ': ' + c.t + ' ' + c.p).join(' | ')}; sichtbare Wörter im Ergebnis: ${woerter}`);
   ok(woerter < 380, `${name}: zu viel Text im Ergebnis (${woerter} Wörter)`);
-  await pg.waitForTimeout(900); if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-3-ergebnis.png`, fullPage: true });
+  ok((await pg.textContent('.k-kopf p')).includes('Baujahr 1956'), `${name}: Ergebnis nennt das Baujahr aus der Abfrage nicht`);
+  await pg.waitForTimeout(900); if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-4-ergebnis.png`, fullPage: true });
   // Breite angeben ändert die Rechnung und die Genauigkeitsangabe
   const preis1 = cards[0].p;
-  await pg.click('#kAendern'); await pg.fill('#kBreite', '12'); await pg.click('#kWeiter'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
+  await pg.click('.k-dots li[data-n="1"]'); await pg.fill('#kBreite', '12'); await pg.click('#kWeiter');
+  ok((await swSchritt(pg)) === 'ergebnis', `${name}: Angaben nach dem Foto nicht erhalten`);
+  await pg.click('#kZumErgebnis'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
   const preis2 = await pg.$eval('.k-card .k-preis', (e) => e.textContent);
   ok(preis2 !== preis1, `${name}: Breite hat keinen Einfluss (${preis1} / ${preis2})`);
   ok(/±5 %/.test(await pg.$eval('.k-fuss', (e) => e.textContent)), `${name}: Genauigkeitsangabe für gemessene Breite fehlt`);
   // Zurück: Zurück-Taste des Browsers/Handys, Fortschrittspunkte und Knopf „Zurück“; Angaben bleiben erhalten
   const sicht = (st) => pg.waitForSelector(`.k-step[data-step=${st}]:not([hidden])`, { timeout: 5000 }).then(() => true, () => false);
-  await pg.goBack(); ok(await sicht('fragen') && (await pg.inputValue('#kDicke')) === '36.5' && (await pg.inputValue('#kBreite')) === '12', `${name}: Zurück-Taste führt nicht zu den Angaben (oder Angaben verloren)`);
-  await pg.goForward(); ok(await sicht('ergebnis') && (await pg.$eval('.k-card .k-preis', (e) => e.textContent)) === preis2, `${name}: Vorwärts-Taste zeigt das Ergebnis nicht wieder`);
-  await pg.click('.k-dots li[data-n="2"]'); ok(await sicht('fragen'), `${name}: Punkt „Angaben“ führt nicht zurück`);
+  await pg.goBack(); ok(await sicht('angaben') && (await swSchritt(pg)) === 'ergebnis', `${name}: Zurück-Taste führt nicht zu den Angaben`);
+  await pg.goBack(); ok(await sicht('foto') && (await pg.inputValue('#kBreite')) === '12', `${name}: zweimal Zurück führt nicht zum Foto (oder Breite verloren)`);
+  await pg.goForward(); await pg.goForward(); ok(await sicht('ergebnis') && (await pg.$eval('.k-card .k-preis', (e) => e.textContent)) === preis2, `${name}: Vorwärts-Taste zeigt das Ergebnis nicht wieder`);
+  await pg.click('#kAendern'); ok(await sicht('angaben'), `${name}: „Angaben ändern“ führt nicht zur Abfrage`);
+  await pg.click('#wErgebnis [data-geh=baujahr]'); ok((await swSchritt(pg)) === 'baujahr' && (await pg.inputValue('#wBaujahr')) === '1956', `${name}: Abfrage verliert das Baujahr`);
+  await pg.click('#kZumFoto'); ok(await sicht('foto'), `${name}: „Zurück zum Foto“ führt nicht zum Foto`);
   await pg.click('#kZurueck'); ok(await sicht('start'), `${name}: Knopf Zurück führt nicht zum Start`);
-  await pg.goForward(); ok(await sicht('fragen') && await pg.$eval('#kPreview', (c) => c.width > 100), `${name}: nach Zurück fehlen Foto oder Angaben`);
-  await pg.click('#kWeiter'); ok(await sicht('ergebnis'), `${name}: nach Zurück kein Ergebnis`);
-  await pg.goBack(); await pg.goBack(); ok(await sicht('start'), `${name}: zweimal Zurück führt nicht zum Start`);
-  await pg.goForward(); await pg.goForward(); ok(await sicht('ergebnis'), `${name}: zweimal Vorwärts führt nicht zum Ergebnis`);
+  await pg.goForward(); ok(await sicht('foto') && await pg.$eval('#kPreview', (c) => c.width > 100), `${name}: nach Zurück fehlt das Foto`);
+  await pg.click('#kWeiter'); await abfrage(pg); ok(await sicht('ergebnis'), `${name}: nach Zurück kein Ergebnis`);
+  // Expertenansicht und zurück: Abfrage wandert in den Reiter Sanierung und wieder zurück, Werte bleiben gleich
+  await pg.click('#kAendern'); await sicht('angaben');
+  await pg.click('#modeBtn'); await pg.waitForTimeout(200);
+  ok(await pg.evaluate(() => !!document.querySelector('#tabSanierung #sanEinfach') && document.getElementById('sBaujahr').value === '1956'), `${name}: Abfrage nicht im Reiter Sanierung oder Baujahr dort anders`);
+  await pg.click('#modeBtn'); await pg.waitForTimeout(200);
+  ok(await pg.evaluate(() => !!document.querySelector('#kAngaben #sanEinfach')) && (await swSchritt(pg)) !== null, `${name}: Abfrage nach dem Rückschalten nicht wieder eingehängt`);
   // Umschalter Expertenansicht
   await pg.click('#modeBtn'); await pg.waitForTimeout(200);
   ok((await sichtbar(pg, '.topbar .tabs')) && (await sichtbar(pg, '#tabAufmass')) && !(await sichtbar(pg, '#kunde')), `${name}: Expertenansicht nicht sichtbar`);
@@ -74,16 +97,16 @@ await lauf('handy', { width: 390, height: 844 }, true);
   await pg.goto('http://localhost:8211/'); await pg.waitForSelector('#kDemoHinweis:not([hidden])', { timeout: 5000 });
   ok(await pg.$eval('#kBeispiel', (e) => e.classList.contains('btn-primary')), 'Demo: Beispielhaus nicht als Hauptaktion');
   await pg.waitForTimeout(900); if (shots) await pg.screenshot({ path: `${shots}/kunde-demo-start.png` });
-  await pg.click('#kBeispiel'); await pg.waitForSelector('.k-step[data-step=fragen]:not([hidden])', { timeout: 8000 });
+  await pg.click('#kBeispiel'); await pg.waitForSelector('.k-step[data-step=foto]:not([hidden])', { timeout: 8000 });
   ok(/Beispielhaus/.test(await pg.textContent('#kMock')) && await sichtbar(pg, '#kMock'), 'Demo: Kennzeichnung Beispielhaus fehlt');
-  await pg.fill('#kDicke', '36.5'); await pg.click('#kWeiter'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
+  await pg.click('#kWeiter'); await abfrage(pg);
   const dk = await pg.$$eval('.k-card', (e) => e.length), dtext = await pg.$eval('.kunde', (e) => e.innerText);
   ok(dk === 1 && (await pg.$$eval('.k-lcc-liste li', (e) => e.length)) >= 2 && /Beispielrechnung/.test(dtext) && /5[01] m²/.test(dtext), `Demo-Ergebnis unvollständig (Karten ${dk}, Text: ${dtext.slice(0, 160)})`);
   await pg.waitForTimeout(900); if (shots) await pg.screenshot({ path: `${shots}/kunde-demo-ergebnis.png`, fullPage: true });
   await pg.click('#kNeu'); await pg.setInputFiles('#snap', photo); await pg.waitForSelector('.k-step[data-step=fehler]:not([hidden])', { timeout: 15000 });
   const text = await pg.textContent('#kFehlerText'); ok(/Schlüssel/.test(text) && !/ANTHROPIC|npm|503/.test(text), `Demo: Fehlertext ungeeignet für Kunden: ${text}`);
   ok(await sichtbar(pg, '#kFehlerBeispiel'), 'Demo: Beispielhaus-Knopf im Fehlerfall fehlt');
-  await pg.click('#kFehlerBeispiel'); await pg.waitForSelector('.k-step[data-step=fragen]:not([hidden])', { timeout: 8000 });
+  await pg.click('#kFehlerBeispiel'); await pg.waitForSelector('.k-step[data-step=foto]:not([hidden])', { timeout: 8000 });
   ok(!errs.length, 'Demo: Konsolenfehler ' + errs.join(' | ')); await ctx.close(); }
 // Ganz ohne Server (nur statische Dateien, z. B. python -m http.server): Demo läuft trotzdem
 { const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -91,8 +114,8 @@ await lauf('handy', { width: 390, height: 844 }, true);
     fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); r.end(d); } }); }).listen(8213);
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.goto('http://localhost:8213/'); await pg.waitForSelector('#kDemoHinweis:not([hidden])', { timeout: 5000 });
-  await pg.click('#kBeispiel'); await pg.waitForSelector('.k-step[data-step=fragen]:not([hidden])', { timeout: 8000 });
-  await pg.fill('#kDicke', '36.5'); await pg.click('#kWeiter'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
+  await pg.click('#kBeispiel'); await pg.waitForSelector('.k-step[data-step=foto]:not([hidden])', { timeout: 8000 });
+  await pg.click('#kWeiter'); await abfrage(pg);
   ok((await pg.$$eval('.k-card', (e) => e.length)) === 1 && (await pg.$$eval('.k-lcc-liste li', (e) => e.length)) >= 2, 'Ohne Server: Demo liefert kein Kostenergebnis');
   ok(!errs.length, 'Ohne Server: Konsolenfehler ' + errs.join(' | ')); await ctx.close(); stat.close(); }
 await b.close(); srv.kill(); srv2.kill();

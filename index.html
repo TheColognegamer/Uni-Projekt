@@ -73,7 +73,7 @@
       <div class="k-cta"><button id="kNochmal" type="button" class="btn btn-primary btn-lg">Anderes Foto</button><button id="kFehlerBeispiel" type="button" class="btn btn-lg">Beispielhaus ansehen</button><button id="kFehlerExperte" type="button" class="btn btn-quiet">Von Hand vermessen</button></div></div>
   </section>
 
-  <section class="k-step" data-step="fragen" hidden>
+  <section class="k-step" data-step="foto" hidden>
     <div class="k-fragen">
       <div class="k-bild">
         <canvas id="kPreview" aria-label="Ihr Foto mit erkannten Flächen"></canvas>
@@ -82,47 +82,29 @@
         <div class="k-waende" id="kWaende" aria-label="Ihre Außenwände">
           <h3>Ihre Außenwände</h3>
           <ul id="kWaendeListe"></ul>
-          <p class="k-klein">Für jede Seite des Hauses ein eigenes Foto. Das Ergebnis gilt dann für alle Wände zusammen.</p>
+          <p class="k-klein">Für jede Seite des Hauses ein eigenes Foto. Das Ergebnis gilt für alle Wände zusammen.</p>
           <div class="k-waende-cta"><button type="button" class="btn" id="kWandFoto">+ Weitere Außenwand fotografieren</button><button type="button" class="btn btn-quiet" id="kWandGalerie">aus der Galerie</button></div>
         </div>
       </div>
       <div class="k-form">
-        <h2>Ein paar Angaben zu Ihrem Haus</h2>
-        <div class="k-feld">
-          <label for="kBaujahr">Baujahr</label>
-          <span class="field"><input id="kBaujahr" type="number" min="1800" max="2026" step="1" value="1960" inputmode="numeric"></span>
-          <p class="k-klein" id="kBaujahrHinweis">Möglich sind Baujahre von 1800 bis 2026.</p>
-          <p class="k-klein" id="kBaujahrAusserhalb" hidden>Das Tool ist auf Bestand von 1950 bis 1970 ausgelegt, rechnet aber auch andere Baujahre.</p>
-        </div>
-        <div class="k-feld">
-          <label>Stockwerke</label>
-          <div class="k-stepper"><button type="button" class="btn" data-g="-1" aria-label="Weniger">−</button><b id="kGeschosse">3</b><button type="button" class="btn" data-g="1" aria-label="Mehr">+</button></div>
-          <p class="k-klein">Mit Erdgeschoss und ausgebautem Dach.</p>
-        </div>
-        <div class="k-feld">
-          <label>Wie ist die Wand gebaut?</label>
-          <p class="k-klein" id="kAlleWaende" hidden>Gilt für alle Außenwände. Einzeln ändern: Expertenansicht, Reiter „Sanierung“.</p>
-          <div class="k-wahl">
-            <label><input type="radio" name="kWand" value="mauerwerk" checked><span><b>Mauerwerk</b><small>Ziegel oder Stein. Auch wenn Sie unsicher sind.</small></span></label>
-            <label><input type="radio" name="kWand" value="zweischalig"><span><b>Zweischalig</b><small>Klinker oder Verblender außen.</small></span></label>
-            <label><input type="radio" name="kWand" value="holz"><span><b>Holz oder Fachwerk</b><small>Sichtbares Holzgerüst oder Holzbau.</small></span></label>
-          </div>
-        </div>
-        <div class="k-feld">
-          <label for="kDicke">Wandstärke <span class="k-opt">ohne Putz</span></label>
-          <span class="field"><input id="kDicke" type="number" min="10" max="100" step="0.5" placeholder="z. B. 36" inputmode="decimal" required aria-describedby="kDickeHinweis"><span class="unit">cm</span></span>
-          <p class="k-klein" id="kDickeHinweis">An einer Fenster- oder Türlaibung von innen nach außen messen. Möglich sind 10 bis 100 cm.</p>
-          <p class="k-pflicht" id="kDickeFehler" hidden>Diese Wandstärke ist nicht möglich. Bitte 10 bis 100 cm eingeben.</p>
-        </div>
+        <h2>Ihr Foto</h2>
+        <p class="k-klein k-form-lead">Prüfen Sie die markierten Flächen. Für jede Seite des Hauses können Sie ein eigenes Foto hinzufügen. Danach fragen wir Baujahr, Wände und Fenster ab.</p>
         <div class="k-feld">
           <label for="kBreite"><span id="kBreiteText">Breite der Hauswand</span> <span class="k-opt">optional</span></label>
           <span class="field"><input id="kBreite" type="text" inputmode="decimal" placeholder="z. B. 10,5"><span class="unit">m</span></span>
           <p class="k-klein">Mit gemessener Breite wird die Berechnung genauer.</p>
           <p class="k-pflicht" id="kBreitePflicht" hidden>Bitte angeben: Die Größe ließ sich aus dem Foto nicht ableiten.</p>
         </div>
-        <div class="k-weiter"><button id="kZurueck" type="button" class="btn btn-lg">Zurück</button><button id="kWeiter" type="button" class="btn btn-primary btn-lg">Ergebnis anzeigen</button></div>
+        <div class="k-weiter"><button id="kZurueck" type="button" class="btn btn-lg">Zurück</button><button id="kWeiter" type="button" class="btn btn-primary btn-lg">Weiter zu den Angaben</button></div>
       </div>
     </div>
+  </section>
+
+  <!-- Angaben: Schritt-für-Schritt-Abfrage aus dem Modul Sanierung (Moritz, #sanEinfach) wird hier eingehängt -->
+  <section class="k-step" data-step="angaben" hidden>
+    <div id="kAngaben"></div>
+    <!-- werden beim Einhängen in die Navigationsleiste der Abfrage (#wNav) gesetzt -->
+    <div id="kAngabenKnoepfe" hidden><button id="kZumFoto" type="button" class="btn btn-lg" hidden>Zurück zum Foto</button><button id="kZumErgebnis" type="button" class="btn btn-primary btn-lg" hidden>Kosten und CO₂ anzeigen</button></div>
   </section>
 
   <section class="k-step" data-step="ergebnis" hidden><div id="kErgebnis"></div></section>

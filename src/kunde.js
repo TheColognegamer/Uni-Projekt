@@ -1,5 +1,8 @@
-/* Einfacher Ablauf für Kunden: Foto -> ein paar Angaben -> Ergebnis (Kosten aus dem Modul LCC, CO₂ aus dem Modul LCA).
- * Steuert die vorhandenen Module (Aufmaß, Sanierung, Kosten) über deren Eingabefelder und Ereignisse.
+/* Einfacher Ablauf für Kunden: Foto -> Angaben -> Ergebnis.
+ *   Foto: Aufmaß (eigenes Modul), je Außenwand ein Foto, optional Breite als Maßstab.
+ *   Angaben: Schritt-für-Schritt-Abfrage des Moduls Sanierung (Moritz, #sanEinfach / sanierung-einfach.js) unverändert,
+ *            das Element wird in der einfachen Ansicht hier eingehängt und beim Wechsel zur Expertenansicht zurückgelegt.
+ *   Ergebnis: Kosten aus dem Modul LCC (Rebecca), CO₂ aus dem Modul LCA (Iris).
  * Die Expertenansicht (Reiter) bleibt erhalten und wird über den Schalter in der Kopfzeile erreicht. */
 (function () {
   'use strict';
@@ -8,22 +11,40 @@
   if (!root) return;
   const K = window.Kosten;
 
+  // ---------- Angaben: Abfrage aus dem Modul Sanierung einhängen ----------
+  const SE = () => window.SanierungEinfach;
+  const sw = $('sanEinfach'), swHeim = document.createComment(' Platz von #sanEinfach ');
+  let swDrin = false, swModusVorher = 'einfach';
+  function swEinhaengen() {
+    if (!sw || !SE() || swDrin) return;
+    sw.parentNode.insertBefore(swHeim, sw); $('kAngaben').appendChild(sw); swDrin = true;
+    const nav = $('wNav'); if (nav) { nav.insertBefore($('kZumFoto'), nav.firstChild); nav.appendChild($('kZumErgebnis')); }
+    try { swModusVorher = localStorage.getItem('sanModus') || 'einfach'; } catch { /* ohne Speicher ok */ }
+    SE().ansicht('einfach'); // übernimmt die Werte aus den Feldern der Expertenansicht
+  }
+  function swZurueck() {
+    if (!swDrin) return;
+    $('kAngabenKnoepfe').append($('kZumFoto'), $('kZumErgebnis'));
+    swHeim.parentNode.insertBefore(sw, swHeim); swHeim.remove(); swDrin = false;
+    SE().ansicht(swModusVorher === 'experte' ? 'experte' : 'einfach');
+  }
+
   // ---------- Modus ----------
   const lese = () => { try { return localStorage.getItem('experte') === '1'; } catch { return false; } };
   const merke = (on) => { try { localStorage.setItem('experte', on ? '1' : '0'); } catch { /* ohne Speicher ok */ } };
   function modus(experte) {
+    if (experte) swZurueck();
     document.body.classList.toggle('experte', experte);
     $('modeBtn').textContent = experte ? 'Einfache Ansicht' : 'Expertenansicht';
     merke(experte);
   }
   modus(new URLSearchParams(location.search).has('experte') || lese());
-  $('modeBtn').addEventListener('click', () => modus(!document.body.classList.contains('experte')));
+  $('modeBtn').addEventListener('click', () => { const ex = !document.body.classList.contains('experte'); modus(ex); if (!ex && schritt === 'angaben') zuAngaben(); });
 
   // ---------- Zustand ----------
-  // Baujahr wie im Modul Sanierung (Moritz, sanierung-einfach.js): 1800 bis zum aktuellen Jahr, Hinweis außerhalb 1950–1970
-  const JMIN = 1800, JMAX = new Date().getFullYear();
-  $('kBaujahr').max = JMAX; $('kBaujahrHinweis').textContent = `Möglich sind Baujahre von ${JMIN} bis ${JMAX}.`;
-  const Q = { baujahr: 1960, geschosse: 3, wand: 'mauerwerk', breite: null, dicke: null };
+  const Q = { breite: null }; // Baujahr, Geschosse, Wände und Fenster fragt das Modul Sanierung ab
+  // swNeu: Abfrage beim nächsten Öffnen vorne beginnen; fortsetzen: nach einem Foto aus der Abfrage zurück zu „Fläche“ dieser Wand
+  let swNeu = true, fortsetzen = null, fotoFuer = null, ergebnisDa = false;
   let schritt = 'start', gesehenBusy = false, breitePflicht = false, ki = true;
   // Mehrere Außenwände: jedes Foto gehört zu einer Wand im Modul Sanierung (SanierungUI). extra = Index der gerade hinzugefügten Wand
   let neueWandWunsch = false, extra = null, vorherIdx = 0;
@@ -43,20 +64,21 @@
   const num = (x, d = 0) => x.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 
   // Zurück: Knopf, Fortschrittspunkte und die Zurück-Taste von Browser/Handy führen alle über den Verlauf (history).
-  // Nur Start, Angaben und Ergebnis sind Einträge; Analyse und Fehler liegen über dem aktuellen Eintrag.
-  const VERLAUF = ['start', 'fragen', 'ergebnis'];
+  // Nur Start, Foto, Angaben und Ergebnis sind Einträge; Analyse und Fehler liegen über dem aktuellen Eintrag.
+  const VERLAUF = ['start', 'foto', 'angaben', 'ergebnis'];
   let eintraege = ['start'], pos = 0, hatDaten = false;
   try { history.scrollRestoration = 'manual'; history.replaceState({ k: 'start', i: 0 }, ''); } catch { /* ohne Verlauf ok */ } // Scrollen übernimmt anzeigen()
   function anzeigen(s) {
     schritt = s;
-    root.querySelectorAll('.k-step').forEach((el) => { el.hidden = el.dataset.step !== s; });
-    const n = { start: 1, analyse: 1, fehler: 1, fragen: 2, ergebnis: 3 }[s];
-    root.querySelectorAll('.k-dots li').forEach((li) => {
-      const i = +li.dataset.n, fertig = i < n && (i === 1 || hatDaten);
+    root.querySelectorAll(':scope > .k-step').forEach((el) => { el.hidden = el.dataset.step !== s; });
+    const n = { start: 1, analyse: 1, fehler: 1, foto: 1, angaben: 2, ergebnis: 3 }[s];
+    punkte.querySelectorAll('li').forEach((li) => {
+      const i = +li.dataset.n, fertig = hatDaten && !['analyse', 'fehler'].includes(s) && ZIEL[i] !== s && (i < 3 || ergebnisDa);
       li.classList.toggle('is-active', i === n); li.classList.toggle('is-done', i < n);
       if (fertig) { li.setAttribute('role', 'button'); li.tabIndex = 0; li.title = 'Zurück zu diesem Schritt'; } else { li.removeAttribute('role'); li.removeAttribute('tabindex'); li.removeAttribute('title'); }
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (s === 'angaben') zuAngaben();
   }
   function zeige(s) {
     if (VERLAUF.includes(s)) {
@@ -75,20 +97,24 @@
     pos = st.i; eintraege[pos] = st.k;
     let s = st.k;
     if (s !== 'start' && !hatDaten) s = 'start';
-    if (s === 'ergebnis' && $('kWeiter').disabled) s = 'fragen';
+    if (s !== 'start' && s !== 'foto' && $('kWeiter').disabled) s = 'foto';
     if (s !== st.k) { eintraege[pos] = s; try { history.replaceState({ k: s, i: pos }, ''); } catch { /* ohne Verlauf ok */ } }
-    if (s === 'ergebnis') { schritt = 'ergebnis'; $('kWeiter').click(); return; } // vorwärts: mit den aktuellen Angaben neu rechnen
+    if (s === 'ergebnis') { schritt = 'ergebnis'; zumErgebnis(); return; } // vorwärts: mit den aktuellen Angaben neu rechnen
     anzeigen(s);
-    if (s === 'fragen') { vorschau(); waendeListe(); }
+    if (s === 'foto') { vorschau(); waendeListe(); }
   });
-  const ZIEL = { 1: 'start', 2: 'fragen' };
+  const ZIEL = { 1: 'foto', 2: 'angaben', 3: 'ergebnis' };
+  const punkte = root.querySelector(':scope > .k-dots');
   function punktZurueck(e) {
-    const li = e.target.closest('.k-dots li[role=button]');
+    const li = e.target.closest('li[role=button]');
     if (!li || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
-    e.preventDefault(); zeige(ZIEL[li.dataset.n]);
+    e.preventDefault();
+    const z = ZIEL[li.dataset.n];
+    if (schritt === 'foto' && !$('kWeiter').disabled) massstab();
+    if (z === 'ergebnis') zumErgebnis(); else zeige(z);
   }
-  root.querySelector('.k-dots').addEventListener('click', punktZurueck);
-  root.querySelector('.k-dots').addEventListener('keydown', punktZurueck);
+  punkte.addEventListener('click', punktZurueck);
+  punkte.addEventListener('keydown', punktZurueck);
 
   // ---------- Schritt 1: Foto ----------
   $('kSnap').addEventListener('click', () => $('snap').click());
@@ -99,6 +125,7 @@
   // Aufnahmephase: läuft vor dem Handler in app.js, der das Dateifeld direkt nach dem Laden leert
   document.addEventListener('change', (e) => {
     if ((e.target.id === 'snap' || e.target.id === 'file') && e.target.files.length && !document.body.classList.contains('experte')) {
+      if (fotoFuer !== null) { fortsetzen = fotoFuer; fotoFuer = null; }
       if (neueWandWunsch) {
         neueWandWunsch = false; vorherIdx = zielIndex();
         const n = SU().waende().length + 1;
@@ -130,7 +157,7 @@
     $('kMock').hidden = !st.mock; $('kMock').textContent = st.demo ? 'Beispielhaus: Flächen sind vorgegeben' : 'Testmodus: Beispielwerte';
     pruefeFormular();
     hatDaten = true;
-    zeige('fragen');
+    zeige('foto');
     vorschau(); waendeListe();
   }
 
@@ -148,7 +175,6 @@
     $('kWaendeListe').querySelectorAll('[data-zeige]').forEach((b) => b.addEventListener('click', () => { SU().aufmessen(+b.dataset.zeige); nachWechsel(); }));
     $('kWaendeListe').querySelectorAll('[data-weg]').forEach((b) => b.addEventListener('click', () => { SU().entferneWand(+b.dataset.weg); SU().aufmessen(SU().waende().length - 1); nachWechsel(); }));
     const mehr = ws.length > 1;
-    $('kAlleWaende').hidden = !mehr;
     $('kBreiteText').textContent = mehr ? 'Breite dieser Hauswand' : 'Breite der Hauswand';
   }
   // Andere Wand angezeigt: Vorschau, Maßstabspflicht und Breitenfeld gelten für diese Wand
@@ -162,18 +188,18 @@
   function weitereWand(eingabe) {
     if (breitePflicht && !(Q.breite > 0)) { pruefeFormular(); $('kBreite').focus(); return; }
     massstab();                                  // Maßstab dieser Wand übernehmen, bevor die nächste geladen wird
-    neueWandWunsch = true; $(eingabe).click();
+    neueWandWunsch = true; $(eingabe).value = ''; $(eingabe).click();
   }
   $('kWandFoto').addEventListener('click', () => weitereWand('snap'));
   $('kWandGalerie').addEventListener('click', () => weitereWand('file'));
   // Dateiauswahl abgebrochen: Wunsch verfällt beim nächsten Fokus ohne Auswahl
-  window.addEventListener('focus', () => { setTimeout(() => { if (neueWandWunsch && schritt === 'fragen') neueWandWunsch = false; }, 800); });
+  window.addEventListener('focus', () => { setTimeout(() => { if (neueWandWunsch && schritt === 'foto') neueWandWunsch = false; if (schritt === 'angaben') fotoFuer = null; }, 800); });
 
   let fehlerBeiExtra = false;
   function fehler(grund) {
-    fehlerBeiExtra = extra !== null; extraVerwerfen();
+    fehlerBeiExtra = extra !== null || fortsetzen !== null; extraVerwerfen();
     $('kFehlerBeispiel').hidden = fehlerBeiExtra;
-    $('kNochmal').textContent = fehlerBeiExtra ? 'Zurück zu den Angaben' : 'Anderes Foto';
+    $('kNochmal').textContent = fortsetzen !== null ? 'Zurück zu den Angaben' : extra !== null || fehlerBeiExtra ? 'Zurück zum Foto' : 'Anderes Foto';
     const g = (grund || '').toLowerCase();
     $('kFehlerText').textContent = !ki ? 'Für eigene Fotos braucht die App einen KI-Schlüssel. Sie können das Beispielhaus ansehen oder in der Expertenansicht von Hand vermessen.'
       : !grund ? 'Auf dem Foto konnten wir keine Hauswand erkennen. Bitte ein Foto machen, auf dem die ganze Wand zu sehen ist.'
@@ -183,18 +209,18 @@
   }
   $('kNochmal').addEventListener('click', () => {
     $('snap').value = ''; $('file').value = '';
-    if (fehlerBeiExtra) { fehlerBeiExtra = false; zeige('fragen'); nachWechsel(); return; }
+    if (fehlerBeiExtra) { fehlerBeiExtra = false; if (fortsetzen !== null) { zeige('angaben'); return; } zeige('foto'); nachWechsel(); return; }
     zeige('start');
   });
   // Neu anfangen: nur eine Außenwand behalten
-  function nurEineWand() { while (SU().waende().length > 1) SU().entferneWand(SU().waende().length - 1); SU().aufmessen(0); extra = null; }
+  function nurEineWand() { while (SU().waende().length > 1) SU().entferneWand(SU().waende().length - 1); SU().aufmessen(0); extra = null; fortsetzen = null; swNeu = true; ergebnisDa = false; }
   $('kFehlerExperte').addEventListener('click', () => { modus(true); });
 
-  // ---------- Schritt 2: Angaben ----------
+  // ---------- Foto prüfen ----------
   const kopie = $('kPreview'), kctx = kopie.getContext('2d');
   function vorschau() {
     const cv = $('cv');
-    if (schritt !== 'fragen' || !cv.width) return;
+    if (schritt !== 'foto' || !cv.width) return;
     const w = Math.min(cv.width, 1000), h = Math.round(cv.height * (w / cv.width));
     if (kopie.width !== w || kopie.height !== h) { kopie.width = w; kopie.height = h; }
     kctx.drawImage(cv, 0, 0, w, h);
@@ -202,30 +228,9 @@
   window.KundeUI = { vorschau };
 
   function pruefeFormular() {
-    const dickeOk = Q.dicke >= 10 && Q.dicke <= 100; // Pflichtangabe: Wandstärke ohne Putz
-    $('kDickeFehler').hidden = dickeOk || $('kDicke').value.trim() === '';
-    const jahrOk = Q.baujahr >= JMIN && Q.baujahr <= JMAX;
-    $('kBaujahrAusserhalb').hidden = !jahrOk || (Q.baujahr >= 1950 && Q.baujahr <= 1970);
-    const ok = jahrOk && Q.geschosse >= 1 && dickeOk && (!breitePflicht || Q.breite > 0);
-    $('kWeiter').disabled = !ok;
+    $('kWeiter').disabled = breitePflicht && !(Q.breite > 0);
   }
-  $('kBaujahr').addEventListener('input', () => { Q.baujahr = parseInt($('kBaujahr').value, 10) || 0; pruefeFormular(); });
-  $('kDicke').addEventListener('input', () => { const v = parseFloat(String($('kDicke').value).replace(',', '.')); Q.dicke = Number.isFinite(v) ? v : null; pruefeFormular(); });
   $('kBreite').addEventListener('input', () => { const v = parseFloat($('kBreite').value.replace(',', '.')); Q.breite = v > 0 ? v : null; pruefeFormular(); });
-  root.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => {
-    Q.geschosse = Math.max(1, Math.min(12, Q.geschosse + (+b.dataset.g))); $('kGeschosse').textContent = Q.geschosse; pruefeFormular();
-  }));
-  root.querySelectorAll('input[name=kWand]').forEach((r) => r.addEventListener('change', () => { Q.wand = r.value; }));
-
-  // Wandart in einfachen Worten -> Eingaben des Sanierungsmoduls
-  function wandEingabe() {
-    const alt = Q.baujahr < 1950;
-    switch (Q.wand) {
-      case 'zweischalig': return { key: Q.baujahr >= 1984 ? 'zweischaligDaemm' : 'zweischalig', cm: 36 };
-      case 'holz': return { key: alt ? 'fachwerkZiegel' : 'holzGedaemmt', cm: 24 };
-      default: return { key: alt ? 'vollstein' : 'lochstein', cm: 36.5 };
-    }
-  }
   const feld = (id, wert) => { const el = $(id); el.value = String(wert); el.dispatchEvent(new Event('input', { bubbles: true })); };
 
   // Maßstab der gerade angezeigten Wand: gemessene Breite, sonst KI-Schätzung
@@ -235,21 +240,42 @@
     const r = document.querySelector(`input[name=amode][value=${modus2}]`);
     r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
   }
-  function berechnen() {
-    massstab();
-    // Gebäude; Wandaufbau und Wandstärke gelten im einfachen Ablauf für alle Außenwände
-    const w = wandEingabe();
-    feld('sBaujahr', Q.baujahr); feld('sGeschosse', Q.geschosse);
-    SU().waende().forEach((_, i) => SU().setzeWand(i, { konstr: w.key, dicke: (Q.dicke || w.cm) / 100 }));
-    return window.LccUI ? window.LccUI.ergebnis() : null;
-  }
-
   $('kZurueck').addEventListener('click', () => zeige('start'));
-  $('kWeiter').addEventListener('click', () => {
-    const erg = berechnen();
+  $('kWeiter').addEventListener('click', () => { if ($('kWeiter').disabled) return; massstab(); zeige('angaben'); });
+
+  // ---------- Angaben (Modul Sanierung) ----------
+  function zuAngaben() {
+    swEinhaengen();
+    if (!SE()) return;
+    if (fortsetzen !== null) { const i = Math.min(fortsetzen, SU().waende().length - 1); fortsetzen = null; swNeu = false; SE().zeige('flaeche', i); }
+    else if (swNeu) { swNeu = false; SE().zeige('baujahr', 0); }
+    else { const z = SE().zustand(); SE().zeige(z.schritt, z.wand); }
+  }
+  // „Zurück zum Foto“ bei der ersten Frage, „Kosten und CO₂ anzeigen“ erst bei „Dämmung nach GModG“
+  const knopfBeiSchritt = (step, knopf) => {
+    const el = sw && sw.querySelector(`.sw-step[data-step=${step}]`); if (!el) return;
+    const f = () => { knopf.hidden = el.hidden; }; f();
+    new MutationObserver(f).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+  };
+  knopfBeiSchritt('baujahr', $('kZumFoto')); knopfBeiSchritt('ergebnis', $('kZumErgebnis'));
+  $('kZumFoto').addEventListener('click', () => zeige('foto'));
+  $('kZumErgebnis').addEventListener('click', () => zumErgebnis());
+  // Knöpfe der Abfrage, die in die Expertenansicht führen, in der einfachen Ansicht umleiten
+  document.addEventListener('click', (e) => {
+    if (!swDrin || document.body.classList.contains('experte')) return;
+    if (e.target.closest('#wAufmessen')) {        // „Mit Foto aufmessen“: Foto für diese Wand, danach zurück zu ihrer Fläche
+      e.stopPropagation(); e.preventDefault();
+      const i = SU().aktiverIndex(); SU().aufmessen(i); fotoFuer = i; $('file').value = ''; $('file').click();
+    } else if (e.target.closest('#wDetails')) {   // „Alle Details (Experte)“: Expertenansicht, Reiter Sanierung
+      modus(true); const t = document.querySelector('.tabs [data-tab=tabSanierung]'); if (t) t.click();
+    }
+  }, true);
+
+  function zumErgebnis() {
+    const erg = window.LccUI ? window.LccUI.ergebnis() : null;
     if (!erg || !zulaessigeLcc(erg).length) { $('kErgebnis').innerHTML = '<p class="k-hinweis">Für dieses Gebäude konnten wir keine passende Variante berechnen. Bitte die Angaben prüfen.</p>'; zeige('ergebnis'); return; }
     ergebnis(erg);
-  });
+  }
 
   // ---------- Schritt 3: Ergebnis ----------
   // Kosten: Modul LCC (Rebecca, src/lcc.js) unverändert, Ergebnis über window.LccUI.ergebnis() mit den Einstellungen des Reiters LCC.
@@ -336,19 +362,20 @@
     const st = window.AufmassUI.status(), san = window.SanierungUI.ergebnis();
     const genau = st.art === 'width' ? 'ca. ±5 %' : 'ca. ±15 %';
     const fuss = st.demo ? 'Beispielrechnung für ein Musterhaus mit vorgegebenen Flächen, kein echtes Foto. Für Ihr Haus brauchen Sie ein eigenes Foto.' : `Richtwerte, netto, Preisstand 2026 für Köln. Die Genauigkeit der Flächen liegt bei ${genau}. Für einen verbindlichen Preis brauchen Sie ein Angebot.`;
-    const wand = { mauerwerk: 'Mauerwerk', zweischalig: 'zweischaliges Mauerwerk', holz: 'Holz oder Fachwerk' }[Q.wand] || 'Mauerwerk';
+    const geb = san.gebaeude || {};
     $('kErgebnis').innerHTML = `
       <div class="k-kopf"><h2>Ihr Ergebnis</h2>
-        <p>Für ${num(san.bezugsflaeche_m2)} m² Außenwand${san.waende && san.waende.length > 1 ? ` (${san.waende.length} Wände)` : ''}, Baujahr ${Q.baujahr}, ${Q.geschosse} Geschosse, ${wand}, Wandstärke ${num(Q.dicke, Q.dicke % 1 ? 1 : 0)} cm. Fenster sind in den Kosten nicht enthalten.</p></div>
+        <p>Für ${num(san.bezugsflaeche_m2)} m² Außenwand${san.waende && san.waende.length > 1 ? ` (${san.waende.length} Wände)` : ''}, Baujahr ${geb.baujahr}, ${geb.geschosse} Geschosse. Fenster sind in den Kosten nicht enthalten.</p></div>
       ${san.waende && san.waende.length > 1 ? `<p class="k-wand-liste">${san.waende.map((x) => `${esc(x.name)}: ${num(x.netto_m2)} m²`).join(' · ')}</p>` : ''}
       ${lccBlock(erg)}
       <div id="kCo2"></div>
       <p class="k-fuss">${fuss}</p>
       <div class="k-aktionen"><button type="button" class="btn" id="kAendern">Angaben ändern</button><button type="button" class="btn" id="kNeu">Neues Foto</button><button type="button" class="btn btn-quiet" id="kDetails">Alle Zahlen ansehen</button></div>`;
-    $('kAendern').addEventListener('click', () => zeige('fragen'));
+    $('kAendern').addEventListener('click', () => zeige('angaben'));
     $('kNeu').addEventListener('click', () => { $('snap').value = ''; $('file').value = ''; nurEineWand(); hatDaten = false; zeige('start'); });
     $('kDetails').addEventListener('click', () => { modus(true); const t = document.querySelector('.tabs [data-tab=tabLcc]'); if (t) t.click(); });
     co2Zeigen();
+    ergebnisDa = true;
     zeige('ergebnis');
   }
 })();

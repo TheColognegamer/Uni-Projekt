@@ -38,6 +38,7 @@ Das Aufmaß-Modul hält für jede Außenwand ein eigenes Foto mit Markierungen u
 - Beim Wechsel der Zielwand wird der Stand der bisherigen Wand gemerkt und der Stand der neuen Wand geladen (oder ein leeres Aufmaß, wenn sie noch kein Foto hat). Die Flächen der anderen Wände bleiben dabei unverändert.
 - Jedes Ereignis `flaechen` trägt `wand` (id), damit es auch dann bei der richtigen Wand landet, wenn die Auswahl zwischendurch geändert wurde.
 - Für den Kundenablauf: `AufmassUI.wandWechsel()` (Zielwand prüfen und Aufmaß tauschen), `AufmassUI.fotos()` (Wände mit eigenem Foto).
+- Kundenablauf (`src/kunde.js`): Foto → Abfrage des Moduls Sanierung (`#sanEinfach`, wird in der einfachen Ansicht eingehängt) → Ergebnis. „Mit Foto aufmessen“ in der Abfrage öffnet dort die Fotoauswahl für diese Wand statt des Reiters Aufmaß; danach geht es zurück zu „Fläche“ dieser Wand.
 - Die Fotos liegen nur im Browser (Arbeitsspeicher), sie werden nicht gespeichert oder hochgeladen außer zur KI-Erkennung.
 
 ## Alternative ohne gemeinsame Seite: JSON-Export

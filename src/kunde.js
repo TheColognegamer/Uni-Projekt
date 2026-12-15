@@ -277,9 +277,11 @@
     const step = sw && sw.querySelector('.sw-step[data-step=flaeche]'); if (!step || step.hidden || !SE()) return;
     const w = SU().waende()[SE().zustand().wand]; if (!w || w.quelle !== 'aufmass' || !w.aufmass) return;
     const setze = (id, v) => { const el = $(id); if (el && el.value !== String(v)) el.value = String(v); };
-    const fe = w.aufmass.fenster || [];
-    setze('wFassade', Math.round(w.aufmass.aWand * 10) / 10); setze('wAnz', fe.length);
-    if (fe.length) { setze('wB', fe[0].b); setze('wH', fe[0].h); }
+    const fe = w.aufmass.fenster || [], r2 = (x) => Math.round(x * 100) / 100;
+    // aWand ist die Wandfläche ohne Fenster; das Feld „Fassadenfläche mit Fenstern“ braucht die Summe
+    const brutto = w.aufmass.aWand + fe.reduce((a, f) => a + f.b * f.h, 0);
+    setze('wFassade', Math.round(brutto * 10) / 10); setze('wAnz', fe.length);
+    if (fe.length) { setze('wB', r2(fe[0].b)); setze('wH', r2(fe[0].h)); }
   }
 window.addEventListener('sanierung', () => setTimeout(flaecheFelderAbgleichen, 0));
 window.addEventListener('flaechen', () => setTimeout(flaecheFelderAbgleichen, 0));

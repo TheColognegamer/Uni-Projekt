@@ -49,9 +49,9 @@ async function lauf(name, viewport, mobil) {
   const aufm = (a) => pg.evaluate((d) => window.dispatchEvent(new CustomEvent('flaechen', { detail: { aWand: d.aWand, wand: 0, fenster: d.fenster } })), a);
   const alt = await pg.evaluate(() => { const a = window.SanierungUI.waende()[0].aufmass; return { aWand: a.aWand, fenster: a.fenster.map((f) => ({ ...f })) }; });
   await aufm({ aWand: 78.8, fenster: Array.from({ length: 7 }, () => ({ b: 1.7, h: 1.2 })) }); await pg.waitForTimeout(150);
-  ok((await pg.inputValue('#wFassade')) === '78.8' && (await pg.inputValue('#wAnz')) === '7', `${name}: Felder zeigen nach dem Aufmaß nicht die gemessenen Werte (${await pg.inputValue('#wFassade')} / ${await pg.inputValue('#wAnz')})`);
+  ok((await pg.inputValue('#wFassade')) === String(Math.round((78.8 + 7 * 1.7 * 1.2) * 10) / 10) && (await pg.inputValue('#wAnz')) === '7', `${name}: Felder zeigen nach dem Aufmaß nicht die gemessenen Werte (${await pg.inputValue('#wFassade')} / ${await pg.inputValue('#wAnz')})`);
   await aufm(alt); await pg.waitForTimeout(150);
-  ok((await pg.inputValue('#wFassade')) === String(Math.round(alt.aWand * 10) / 10) && (await pg.inputValue('#wAnz')) === String(alt.fenster.length), `${name}: Felder zeigen nach dem zweiten Aufmaß nicht die gemessenen Werte`);
+  ok((await pg.inputValue('#wFassade')) === String(Math.round((alt.aWand + alt.fenster.reduce((a, f) => a + f.b * f.h, 0)) * 10) / 10) && (await pg.inputValue('#wAnz')) === String(alt.fenster.length), `${name}: Felder zeigen nach dem zweiten Aufmaß nicht die gemessenen Werte`);
   await abfrage(pg);
   ok(!(await pg.isVisible('#tabSanierung')), `${name}: Reiter Sanierung in der einfachen Ansicht sichtbar`);
   const cards = await pg.$$eval('.k-card', (e) => e.map((x) => ({ t: x.querySelector('h3').textContent, l: [...x.querySelectorAll('.k-label')].map((y) => y.textContent).join(' + '), p: x.querySelector('.k-preis').textContent })));

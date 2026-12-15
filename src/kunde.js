@@ -1,4 +1,4 @@
-/* Einfacher Ablauf für Kunden: Foto -> ein paar Angaben -> Empfehlung.
+/* Einfacher Ablauf für Kunden: Foto -> ein paar Angaben -> Ergebnis (Kosten aus dem Modul LCC, CO₂ aus dem Modul LCA).
  * Steuert die vorhandenen Module (Aufmaß, Sanierung, Kosten) über deren Eingabefelder und Ereignisse.
  * Die Expertenansicht (Reiter) bleibt erhalten und wird über den Schalter in der Kopfzeile erreicht. */
 (function () {
@@ -195,58 +195,47 @@
     const w = wandEingabe();
     feld('sBaujahr', Q.baujahr); feld('sGeschosse', Q.geschosse);
     SU().waende().forEach((_, i) => SU().setzeWand(i, { konstr: w.key, dicke: (Q.dicke || w.cm) / 100 }));
-    return window.KostenUI.ergebnis();
+    return window.LccUI ? window.LccUI.ergebnis() : null;
   }
 
   $('kWeiter').addEventListener('click', () => {
     const erg = berechnen();
-    if (!erg || !erg.empfehlung.premium) { $('kErgebnis').innerHTML = '<p class="k-hinweis">Für dieses Gebäude konnten wir keine passende Variante berechnen. Bitte die Angaben prüfen.</p>'; zeige('ergebnis'); return; }
+    if (!erg || !zulaessigeLcc(erg).length) { $('kErgebnis').innerHTML = '<p class="k-hinweis">Für dieses Gebäude konnten wir keine passende Variante berechnen. Bitte die Angaben prüfen.</p>'; zeige('ergebnis'); return; }
     ergebnis(erg);
   });
 
   // ---------- Schritt 3: Ergebnis ----------
-  const BESCHREIBUNG = {
-    wdvs: 'Dämmplatten werden auf die Wand geklebt und verputzt.',
-    vhf: 'Dämmung mit einer belüfteten Holzverkleidung davor.',
-  };
+  // Kosten: Modul LCC (Rebecca, src/lcc.js) unverändert, Ergebnis über window.LccUI.ergebnis() mit den Einstellungen des Reiters LCC.
   const NAME = { 'wdvs-eps': 'Wärmedämmverbundsystem mit EPS', 'wdvs-mw': 'Wärmedämmverbundsystem mit Mineralwolle', 'wdvs-holzfaser': 'Wärmedämmverbundsystem mit Holzfaser',
     'vhf-eps': 'Vorgehängte Fassade mit EPS', 'vhf-mw': 'Vorgehängte Fassade mit Mineralwolle', 'vhf-holzfaser': 'Vorgehängte Fassade mit Holzfaser' };
-  const STAERKEN = { dauer: 'langlebig', feuchte: 'feuchtigkeitsgeschützt', brand: 'nichtbrennbar', schall: 'gut gegen Lärm', sommer: 'gut gegen Sommerhitze', rueckbau: 'gut recycelbar', gewicht: 'leicht' };
-  const TITEL = { premium: 'Beste Qualität', preisLeistung: 'Bestes Preis-Leistungs-Verhältnis', umwelt: 'Am umweltfreundlichsten' };
-  const FARBE = { premium: 'var(--c-premium)', preisLeistung: 'var(--brand)', umwelt: 'var(--ok)' };
+  const BESCHREIBUNG = { wdvs: 'Dämmplatten werden auf die Wand geklebt und verputzt.', vhf: 'Dämmung mit einer belüfteten Verkleidung davor.' };
+  const zulaessigeLcc = (r) => r.varianten.filter((v) => v.zulaessig && v.erfuellt).sort((a, b) => a.m2.summe - b.m2.summe);
 
-  function warum(k) {
-    const top = Object.entries(k.qualitaet.noten).filter(([, n]) => n >= 4.5).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => STAERKEN[id]);
-    return top.length ? top.join(', ').replace(/^./, (c) => c.toUpperCase()) + '.' : 'Ausgewogene Lösung.';
-  }
-
-  // Eine Karte je Variante: gewinnt sie mehrere Kategorien, trägt sie alle Titel; die dritte Karte ist dann die nächstbeste Alternative.
-  function karte(titel, k, T) {
-    const hinw = k.brandschutz && k.brandschutz.auflage ? '<p class="k-auflage">Mit Brandschutzauflage (Brandriegel).</p>' : '';
-    const labels = titel.map((t) => `<span class="k-label" style="--c:${t.farbe}">${t.text}</span>`).join('');
-    return `<article class="k-card" style="--c:${titel[0].farbe}">
-      <div class="k-labels">${labels}</div>
-      <h3>${esc(NAME[k.id] || k.name)}</h3>
-      <p class="k-was">${BESCHREIBUNG[k.system]}</p>
-      <p class="k-preis">ca. ${eur(k.invest.gesamt)}</p>
-      <p class="k-preis-l">Kosten heute. Mit Pflege und Wartung ca. ${eur(k.lcc.gesamt)}.</p>
-      <p class="k-co2"><b>${num(k.gwp[T].gesamt / 1000, 1)} t</b> CO₂ über ${T} Jahre</p>
-      <p class="k-warum">${warum(k)}</p>
-      ${hinw}
+  function lccBlock(r) {
+    const T = r.zeitraum, liste = zulaessigeLcc(r), g = liste[0];
+    const heute = (v) => v.invest.mid * r.flaeche;
+    const auflage = g.brandschutz && g.brandschutz.auflage ? '<p class="k-auflage">Mit Brandschutzauflage (Brandriegel).</p>' : '';
+    const amo = g.amortisation == null ? `Die Dämmung hat sich nach ${T} Jahren noch nicht bezahlt gemacht.` : `Hat sich nach etwa ${g.amortisation} Jahren bezahlt gemacht.`;
+    const karte = `<article class="k-card" style="--c:var(--brand)">
+      <div class="k-labels"><span class="k-label" style="--c:var(--brand)">Am günstigsten über ${T} Jahre</span></div>
+      <h3>${esc(NAME[g.id] || g.name)}</h3>
+      <p class="k-was">${BESCHREIBUNG[g.system] || ''}</p>
+      <p class="k-preis">ca. ${eur(g.gesamt.summe)}</p>
+      <p class="k-preis-l">Über ${T} Jahre mit Einbau, Pflege, Erneuerung, Heizenergie durch die Wand und Rückbau. Davon heute ca. ${eur(heute(g))}.</p>
+      ${g.ersparnis ? `<p class="k-co2"><b>${eur(g.ersparnis.gesamt)}</b> weniger als ohne Dämmung</p>` : ''}
+      <p class="k-warum">${amo}</p>
+      ${auflage}
     </article>`;
-  }
-
-  function karten(e) {
-    const T = e.zeitraum, liste = [];
-    const add = (art, k, text) => {
-      const vorhanden = liste.find((x) => x.k.id === k.id), t = { text: text || TITEL[art], farbe: FARBE[art] };
-      if (vorhanden) vorhanden.titel.push(t); else liste.push({ k, titel: [t] });
-    };
-    add('premium', e.premium, null); add('preisLeistung', e.preisLeistung, null); add('umwelt', e.umwelt, null);
-    // Doppelsieger: nächstbeste Alternative ergänzen, ehrlich benannt
-    if (liste.length < 3 && e.alternative.umwelt) add('umwelt', e.alternative.umwelt, 'Alternative mit wenig CO₂');
-    if (liste.length < 3 && e.alternative.preisLeistung) add('preisLeistung', e.alternative.preisLeistung, 'Alternative zum guten Preis');
-    return liste.map((x) => karte(x.titel, x.k, T)).join('');
+    const zeilen = liste.map((v, i) => `<li${i === 0 ? ' class="is-best"' : ''}><span>${esc(NAME[v.id] || v.name)}</span><b>ca. ${eur(v.gesamt.summe)}</b><small>heute ca. ${eur(heute(v))}</small></li>`).join('');
+    const ohne = r.varianten.length - liste.length;
+    return `<section class="k-lcc" aria-labelledby="kLccTitel">
+      <h3 id="kLccTitel">Kosten über ${T} Jahre</h3>
+      <div class="k-cards">${karte}</div>
+      <h4>Alle passenden Dämmungen im Vergleich</h4>
+      <ul class="k-lcc-liste">${zeilen}</ul>
+      ${ohne ? `<p class="k-klein">${ohne} weitere ${ohne === 1 ? 'Variante ist' : 'Varianten sind'} bei Ihrem Haus nicht zulässig (Brandschutz oder Dämmwert).</p>` : ''}
+      ${r.bestand ? `<p class="k-klein">Ohne Dämmung: ca. ${eur(r.bestand.gesamt.summe)} für Instandhaltung und Heizenergie durch die Wand in ${T} Jahren.</p>` : ''}
+    </section>`;
   }
 
   // ---------- CO₂-Kurzübersicht (Modul LCA): WDVS-Standard gegen ökologische VHF (LcaDaten.KUNDE), ganze Fassade ----------
@@ -297,21 +286,21 @@
   }
 
   function ergebnis(erg) {
-    const e = erg.empfehlung, st = window.AufmassUI.status(), san = window.SanierungUI.ergebnis();
+    const st = window.AufmassUI.status(), san = window.SanierungUI.ergebnis();
     const genau = st.art === 'width' ? 'ca. ±5 %' : 'ca. ±15 %';
     const fuss = st.demo ? 'Beispielrechnung für ein Musterhaus mit vorgegebenen Flächen, kein echtes Foto. Für Ihr Haus brauchen Sie ein eigenes Foto.' : `Richtwerte, netto, Preisstand 2026 für Köln. Die Genauigkeit der Flächen liegt bei ${genau}. Für einen verbindlichen Preis brauchen Sie ein Angebot.`;
     const wand = { mauerwerk: 'Mauerwerk', zweischalig: 'zweischaliges Mauerwerk', holz: 'Holz oder Fachwerk' }[Q.wand] || 'Mauerwerk';
     $('kErgebnis').innerHTML = `
-      <div class="k-kopf"><h2>Unsere Empfehlung für Ihr Haus</h2>
+      <div class="k-kopf"><h2>Ihr Ergebnis</h2>
         <p>Für ${num(san.bezugsflaeche_m2)} m² Außenwand${san.waende && san.waende.length > 1 ? ` (${san.waende.length} Wände)` : ''}, Baujahr ${Q.baujahr}, ${Q.geschosse} Geschosse, ${wand}, Wandstärke ${num(Q.dicke, Q.dicke % 1 ? 1 : 0)} cm. Fenster sind nicht enthalten.</p></div>
       ${san.waende && san.waende.length > 1 ? `<p class="k-wand-liste">${san.waende.map((x) => `${esc(x.name)}: ${num(x.netto_m2)} m²`).join(' · ')}</p>` : ''}
-      <div class="k-cards">${karten(e)}</div>
+      ${lccBlock(erg)}
       <div id="kCo2"></div>
       <p class="k-fuss">${fuss}</p>
       <div class="k-aktionen"><button type="button" class="btn" id="kAendern">Angaben ändern</button><button type="button" class="btn" id="kNeu">Neues Foto</button><button type="button" class="btn btn-quiet" id="kDetails">Alle Zahlen ansehen</button></div>`;
     $('kAendern').addEventListener('click', () => zeige('fragen'));
     $('kNeu').addEventListener('click', () => { $('snap').value = ''; $('file').value = ''; nurEineWand(); zeige('start'); });
-    $('kDetails').addEventListener('click', () => { modus(true); const t = document.querySelector('.tabs [data-tab=tabEmpfehlung]'); if (t) t.click(); });
+    $('kDetails').addEventListener('click', () => { modus(true); const t = document.querySelector('.tabs [data-tab=tabLcc]'); if (t) t.click(); });
     co2Zeigen();
     zeige('ergebnis');
   }

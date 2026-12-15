@@ -1,4 +1,4 @@
-/* Einfacher Ablauf für Kunden (Foto -> Angaben -> Empfehlung). Bausteine aus design.css. */
+/* Einfacher Ablauf für Kunden (Foto -> Angaben -> Ergebnis). Bausteine aus design.css. */
 body.experte #kunde { display: none; }
 body:not(.experte) .tab, body:not(.experte) .topbar .tabs, body:not(.experte) #snapBtn { display: none !important; }
 body.experte #modeBtn { color: var(--fg-2); }
@@ -168,3 +168,14 @@ body:not(.experte) .topbar-in { min-height: 56px; }
 .k-waende li button { flex: none; min-height: 32px; padding: 0 10px; font-size: 13px; }
 .k-waende-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .k-wand-liste { margin: 6px 0 0; color: var(--fg-2); font-size: 14px; }
+
+/* ---------- Kosten über die Jahre (Modul LCC) ---------- */
+.k-lcc { margin-top: 8px; }
+.k-lcc > h3 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin: 0 0 12px; }
+.k-lcc > h4 { font-size: 15px; font-weight: 600; margin: 22px 0 8px; }
+.k-lcc .k-cards { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
+.k-lcc-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-width: 620px; }
+.k-lcc-liste li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 14px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-1); font-size: 14.5px; }
+.k-lcc-liste li b { font-variant-numeric: tabular-nums; text-align: right; }
+.k-lcc-liste li small { grid-column: 2; text-align: right; color: var(--fg-3); font-size: 12px; }
+.k-lcc-liste li.is-best { box-shadow: inset 0 0 0 2px var(--brand); }

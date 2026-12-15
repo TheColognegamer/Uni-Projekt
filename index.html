@@ -26,7 +26,6 @@
       <button type="button" role="tab" data-tab="tabSanierung" aria-selected="false">Sanierung</button>
       <button type="button" role="tab" data-tab="tabLca" aria-selected="false">LCA</button>
       <button type="button" role="tab" data-tab="tabLcc" aria-selected="false">LCC</button>
-      <button type="button" role="tab" data-tab="tabEmpfehlung" aria-selected="false">Empfehlung</button>
     </nav>
 
     <div class="actions">
@@ -44,13 +43,13 @@
   <ol class="k-dots" aria-label="Fortschritt">
     <li data-n="1"><span>Foto</span></li>
     <li data-n="2"><span>Angaben</span></li>
-    <li data-n="3"><span>Empfehlung</span></li>
+    <li data-n="3"><span>Ergebnis</span></li>
   </ol>
 
   <section class="k-step" data-step="start">
     <div class="k-hero">
       <h1>Welche Fassadendämmung passt zu Ihrem Haus?</h1>
-      <p>Foto aufnehmen, drei Fragen beantworten, Empfehlung erhalten.</p>
+      <p>Foto aufnehmen, ein paar Fragen beantworten, Kosten und CO₂ der Sanierung sehen.</p>
       <div class="k-cta">
         <button id="kSnap" type="button" class="btn btn-primary btn-lg"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>Foto aufnehmen</button>
         <button id="kPick" type="button" class="btn btn-lg">Foto wählen</button>
@@ -60,7 +59,7 @@
       <ul class="k-vorteile">
         <li><b>Automatisch vermessen</b><span>Wand, Fenster und Türen werden erkannt.</span></li>
         <li><b>Kosten und CO₂</b><span>Preis und Klimawirkung auf einen Blick.</span></li>
-        <li><b>Drei klare Empfehlungen</b><span>Beste Qualität, bestes Preis-Leistungs-Verhältnis, am umweltfreundlichsten.</span></li>
+        <li><b>Kosten und CO₂ im Vergleich</b><span>Lebenszykluskosten und CO₂-Bilanz der Dämmvarianten.</span></li>
       </ul>
     </div>
   </section>
@@ -83,7 +82,7 @@
         <div class="k-waende" id="kWaende" aria-label="Ihre Außenwände">
           <h3>Ihre Außenwände</h3>
           <ul id="kWaendeListe"></ul>
-          <p class="k-klein">Für jede Seite des Hauses ein eigenes Foto. Die Empfehlung gilt dann für alle Wände zusammen.</p>
+          <p class="k-klein">Für jede Seite des Hauses ein eigenes Foto. Das Ergebnis gilt dann für alle Wände zusammen.</p>
           <div class="k-waende-cta"><button type="button" class="btn" id="kWandFoto">+ Weitere Außenwand fotografieren</button><button type="button" class="btn btn-quiet" id="kWandGalerie">aus der Galerie</button></div>
         </div>
       </div>
@@ -120,7 +119,7 @@
           <p class="k-klein">Mit gemessener Breite wird die Berechnung genauer.</p>
           <p class="k-pflicht" id="kBreitePflicht" hidden>Bitte angeben: Die Größe ließ sich aus dem Foto nicht ableiten.</p>
         </div>
-        <button id="kWeiter" type="button" class="btn btn-primary btn-lg">Empfehlung anzeigen</button>
+        <button id="kWeiter" type="button" class="btn btn-primary btn-lg">Ergebnis anzeigen</button>
       </div>
     </div>
   </section>
@@ -468,7 +467,6 @@
 
 <div id="tabLcc" class="tab lcc" role="tabpanel" hidden></div>
 
-<div id="tabEmpfehlung" class="tab empfehlung" role="tabpanel" hidden></div>
 
 <script src="src/geometry.js"></script>
 <script src="src/bauphysik.js"></script>
@@ -483,7 +481,6 @@
 <script src="src/lca-ui.js"></script>
 <script src="src/kosten-data.js"></script>
 <script src="src/kosten.js"></script>
-<script src="src/kosten-ui.js"></script>
 <script src="src/lcc-data.js"></script>
 <script src="src/lcc.js"></script>
 <script src="src/lcc-ui.js"></script>

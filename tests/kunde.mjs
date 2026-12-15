@@ -28,13 +28,16 @@ async function lauf(name, viewport, mobil) {
   if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-2-angaben.png` });
   await pg.click('#kWeiter'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
   const cards = await pg.$$eval('.k-card', (e) => e.map((x) => ({ t: x.querySelector('h3').textContent, l: [...x.querySelectorAll('.k-label')].map((y) => y.textContent).join(' + '), p: x.querySelector('.k-preis').textContent })));
-  ok(cards.length === 3 && cards.every((c) => /^ca\. [\d.]+ €$/.test(c.p)), `${name}: drei Karten mit Preis erwartet, bekommen ${JSON.stringify(cards)}`);
-  const kern = await pg.evaluate(() => { const e = window.KostenUI.ergebnis().empfehlung; return [e.premium.id, e.preisLeistung.id, e.umwelt.id]; });
-  const tit = { 'wdvs-mw': 'Wärmedämmverbundsystem mit Mineralwolle', 'vhf-mw': 'Vorgehängte Fassade mit Mineralwolle' };
-  ok(cards[0].t === (tit[kern[0]] || cards[0].t) && cards[1].t === (tit[kern[1]] || cards[1].t), `${name}: Karten passen nicht zum Kern (${kern})`);
+  ok(cards.length === 1 && /^ca\. [\d.]+ €$/.test(cards[0].p), `${name}: eine Karte (günstigste über die Jahre) mit Preis erwartet, bekommen ${JSON.stringify(cards)}`);
+  // Kosten wie im Reiter LCC (Rebecca): günstigste zulässige Variante und Liste aller zulässigen Varianten
+  const lcc = await pg.evaluate(() => { const r = window.LccUI.ergebnis(), z = r.varianten.filter((v) => v.zulaessig && v.erfuellt).sort((a, b) => a.m2.summe - b.m2.summe); return { id: z[0].id, sys: z[0].system, gesamt: z[0].gesamt.summe, n: z.length, guenstigste: r.guenstigste && r.guenstigste.id }; });
+  ok(lcc.id === lcc.guenstigste, `${name}: Karte ist nicht die günstigste Variante des Moduls LCC (${lcc.id} / ${lcc.guenstigste})`);
+  ok(cards[0].p === 'ca. ' + (Math.round(lcc.gesamt / 100) * 100).toLocaleString('de-DE') + ' €', `${name}: Preis der Karte ≠ LCC gesamt (${cards[0].p} / ${lcc.gesamt})`);
+  ok((await pg.$$eval('.k-lcc-liste li', (l) => l.length)) === lcc.n, `${name}: Vergleichsliste nicht vollständig`);
+  ok(!(await pg.$('#tabEmpfehlung')), `${name}: Reiter Empfehlung noch vorhanden`);
   const woerter = (await pg.$eval('.kunde', (e) => e.innerText)).split(/\s+/).filter(Boolean).length;
   console.log(`${name}: Ergebnis ${cards.map((c) => c.l + ': ' + c.t + ' ' + c.p).join(' | ')}; sichtbare Wörter im Ergebnis: ${woerter}`);
-  ok(woerter < 330, `${name}: zu viel Text im Ergebnis (${woerter} Wörter)`);
+  ok(woerter < 380, `${name}: zu viel Text im Ergebnis (${woerter} Wörter)`);
   await pg.waitForTimeout(900); if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-3-ergebnis.png`, fullPage: true });
   // Breite angeben ändert die Rechnung und die Genauigkeitsangabe
   const preis1 = cards[0].p;
@@ -61,7 +64,7 @@ await lauf('handy', { width: 390, height: 844 }, true);
   ok(/Beispielhaus/.test(await pg.textContent('#kMock')) && await sichtbar(pg, '#kMock'), 'Demo: Kennzeichnung Beispielhaus fehlt');
   await pg.fill('#kDicke', '36.5'); await pg.click('#kWeiter'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
   const dk = await pg.$$eval('.k-card', (e) => e.length), dtext = await pg.$eval('.kunde', (e) => e.innerText);
-  ok(dk >= 2 && /Beispielrechnung/.test(dtext) && /5[01] m²/.test(dtext), `Demo-Ergebnis unvollständig (Karten ${dk}, Text: ${dtext.slice(0, 160)})`);
+  ok(dk === 1 && (await pg.$$eval('.k-lcc-liste li', (e) => e.length)) >= 2 && /Beispielrechnung/.test(dtext) && /5[01] m²/.test(dtext), `Demo-Ergebnis unvollständig (Karten ${dk}, Text: ${dtext.slice(0, 160)})`);
   await pg.waitForTimeout(900); if (shots) await pg.screenshot({ path: `${shots}/kunde-demo-ergebnis.png`, fullPage: true });
   await pg.click('#kNeu'); await pg.setInputFiles('#snap', photo); await pg.waitForSelector('.k-step[data-step=fehler]:not([hidden])', { timeout: 15000 });
   const text = await pg.textContent('#kFehlerText'); ok(/Schlüssel/.test(text) && !/ANTHROPIC|npm|503/.test(text), `Demo: Fehlertext ungeeignet für Kunden: ${text}`);
@@ -76,7 +79,7 @@ await lauf('handy', { width: 390, height: 844 }, true);
   await pg.goto('http://localhost:8213/'); await pg.waitForSelector('#kDemoHinweis:not([hidden])', { timeout: 5000 });
   await pg.click('#kBeispiel'); await pg.waitForSelector('.k-step[data-step=fragen]:not([hidden])', { timeout: 8000 });
   await pg.fill('#kDicke', '36.5'); await pg.click('#kWeiter'); await pg.waitForSelector('.k-step[data-step=ergebnis]:not([hidden])');
-  ok((await pg.$$eval('.k-card', (e) => e.length)) >= 2, 'Ohne Server: Demo liefert keine Karten');
+  ok((await pg.$$eval('.k-card', (e) => e.length)) === 1 && (await pg.$$eval('.k-lcc-liste li', (e) => e.length)) >= 2, 'Ohne Server: Demo liefert kein Kostenergebnis');
   ok(!errs.length, 'Ohne Server: Konsolenfehler ' + errs.join(' | ')); await ctx.close(); stat.close(); }
 await b.close(); srv.kill(); srv2.kill();
 console.log(`\n${n} Prüfungen, ${probs.length} Abweichungen`); if (probs.length) { console.log(probs.join('\n')); process.exit(1); }

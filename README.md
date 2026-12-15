@@ -3,9 +3,9 @@
 Projekt: Lebenszyklusvergleich von Fassadensystemen.
 
 Web-App (reines HTML/JS, kein Build) für das **Fassadenaufmaß per Foto** mit anschließender Sanierungs- und CO₂-Bewertung.
-**Zwei Ansichten.** Standard ist der **einfache Ablauf für Kunden**: Foto aufnehmen, drei Angaben (Baujahr, Stockwerke, Wandart; optional die Breite der Hauswand), dann drei Empfehlungen (beste Qualität, bestes Preis-Leistungs-Verhältnis, am umweltfreundlichsten) mit Preis und CO₂. Oben rechts schaltet **„Expertenansicht“** auf die Reiter um (auch per Adresse: `http://localhost:8000/?experte=1`). Die Wahl wird im Browser gemerkt.
+**Zwei Ansichten.** Standard ist der **einfache Ablauf für Kunden**: Foto aufnehmen, drei Angaben (Baujahr, Stockwerke, Wandart; optional die Breite der Hauswand), dann das Ergebnis: Lebenszykluskosten der Dämmvarianten aus dem Modul LCC (günstigste Variante über die Jahre und Vergleichsliste) und die CO₂-Bilanz aus dem Modul LCA. Mehrere Außenwände: je Hausseite ein Foto. Oben rechts schaltet **„Expertenansicht“** auf die Reiter um (auch per Adresse: `http://localhost:8000/?experte=1`). Die Wahl wird im Browser gemerkt.
 
-Die Expertenansicht enthält alle Module, fünf Reiter:
+Die Expertenansicht enthält alle Module, vier Reiter:
 
 | Reiter | Inhalt | Code |
 |---|---|---|
@@ -13,9 +13,8 @@ Die Expertenansicht enthält alle Module, fünf Reiter:
 | **Sanierung** | Bestandswand (U-Wert), Dämmdicke nach GModG, Fenster, Brandschutz, Zusammenfassung/PDF | `src/bauphysik.js`, `src/sanierung-ui.js`, `src/pdf*.js` |
 | **LCA** | GWP-Vergleich WDVS/VHF/Fenster für 30 und 50 Jahre (ÖKOBAUDAT) | `src/lca*.js` |
 | **LCC** | Lebenszykluskosten je Variante über 20/30/50 Jahre (DIN EN ISO 15686-5, DIN EN 16627): Investition, Instandhaltung, Ersatz, Heizenergie, Rückbau/Restwert als Barwert, Vergleich mit dem ungedämmten Bestand | `src/lcc*.js` |
-| **Empfehlung** | Kosten (Excel), Qualität, Treibhausgase; drei Empfehlungen: Premium, Preis-Leistung, Umweltfreundlichste | `src/kosten*.js` |
 
-Datenfluss: Aufmaß ─`flaechen`→ Sanierung ─`sanierung`→ LCA, LCC und Kosten/Empfehlung. Schnittstellen: `docs/schnittstelle-aufmass.md`, `docs/schnittstelle-sanierung.md`, `docs/schnittstelle-lca.md`, `docs/schnittstelle-lcc.md`, `docs/schnittstelle-kosten.md`. Gemeinsames Aussehen: `src/design.css` (`docs/design-system.md`).
+Datenfluss: Aufmaß ─`flaechen`→ Sanierung ─`sanierung`→ LCA und LCC. Preisdaten für die Investition im LCC: `src/kosten.js`, `src/kosten-data.js` (Excel Blatt LCC). Schnittstellen: `docs/schnittstelle-aufmass.md`, `docs/schnittstelle-sanierung.md`, `docs/schnittstelle-lca.md`, `docs/schnittstelle-lcc.md`, `docs/schnittstelle-kosten.md`. Gemeinsames Aussehen: `src/design.css` (`docs/design-system.md`).
 Hinweis: Die Module Sanierung und LCA wurden aus den Branches `claude/arbeitsbereich` und `LCA-Berechnung` **kopiert** (nur gelesen, dort wurde nichts verändert). Weiterentwicklung dort muss hier nachgezogen werden.
 
 **Für das Team:** Schritt-für-Schritt-Anleitung zum Ausprobieren in `docs/anleitung-team.md`.
@@ -93,7 +92,7 @@ node tests/pdf.test.js        # PDF-Bericht (Aufbau, Zeichensatz, Querverweise)
 node tests/lca.test.js        # LCA-Rechnung gegen die Excel (24 Varianten), 30/50 Jahre
 node tests/kunde.mjs <foto.png> [bildordner]   # einfacher Kundenablauf, Fehlerfall, Umschalter (Attrappe)
 node tests/waende.mjs <foto.png> [bildordner]  # mehrere Außenwände: je Wand ein Foto, Kosten je Wand, Wechsel der Zielwand
-node tests/kosten.test.js     # Kosten und Empfehlung gegen die Excel (Blatt LCC) und Invarianten
+node tests/kosten.test.js     # Preisdaten/Investition gegen die Excel (Blatt LCC), vom LCC genutzt
 node tests/szenarien.test.js  # fünf erfundene Gebäude: Handrechnung, Invarianten, Größenordnungen (Kette U-Wert → LCA)
 node tests/szenarien-ui.mjs   # dieselben Szenarien durch die Oberfläche, Abgleich mit dem Rechenkern
 node tests/geometry.test.js   # Geometrie-Kern

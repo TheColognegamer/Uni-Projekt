@@ -1,5 +1,7 @@
 # Modul „Kosten und Empfehlung“
 
+> **Stand 15.12.2026:** Der Reiter „Empfehlung“ und die drei Empfehlungskarten im Kundenablauf sind entfernt (Teamentscheidung: Kosten so wie im Modul LCC von Rebecca). `src/kosten.js` und `src/kosten-data.js` bleiben unverändert wie im Branch `LCC-Berechnung`, weil das Modul LCC daraus die Investition (`Kosten.investition()`) holt. Die übrigen Funktionen (`kandidaten`, `empfehlung`, `qualitaet`) werden von der Oberfläche nicht mehr genutzt.
+
 ```
 Aufmaß ─'flaechen'→ Sanierung ─'sanierung'→ LCA (Treibhausgase)
                                    └──────→ Kosten & Empfehlung  ← Preise aus der Excel
@@ -10,7 +12,6 @@ Preisquelle: `docs/LCE_Projekt_Fassadenvergleich_LCC_Recherche.xlsx` (Blätter L
 
 ## Eingang
 `window.SanierungUI.ergebnis()` bzw. Ereignis `sanierung`: je Variante `system`, `daemmstoff`, `unterkonstruktion`, `d` (Ausführungsdicke), `dTheoretisch`, `uNeu`, `brandschutz { zulaessig, auflage, grund }`, `warnungen`; dazu `bezugsflaeche_m2` (Wand netto) und `flaechen.quelle`.
-**Mehrere Außenwände:** Ist `varianten[i].proWand[]` vorhanden, rechnet das Modul Investition (mit Dickenzuschlag) und GWP **je Wand mit deren Dämmdicke** und addiert. Die Werte je m² sind dann flächengewichtete Mittel; jede Kandidatin trägt zusätzlich `proWand[] { id, name, flaeche_m2, d, invest }`. Folgekosten und Qualität hängen nicht von der Dicke ab. Test: `tests/kosten.test.js` (zwei Wände, Handrechnung).
 
 ## Rechenweg je Variante (System × Dämmstoff, 6 Varianten)
 | Größe | Rechnung |

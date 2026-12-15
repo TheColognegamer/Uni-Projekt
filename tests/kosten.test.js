@@ -89,30 +89,4 @@ for (const s of S) {
   const z = (k) => `${k.name.padEnd(30)} LCC ${f0(k.lcc.m2)} €/m² (${f0(k.lcc.gesamt)} €), GWP ${f0(k.gwp[50].m2)} kg/m², Q ${f0(k.qualitaet.punkte)}`;
   console.log(`${s.id} ${ERG[s.id].sn.gk.kurz}  Premium: ${z(e.premium)}\n        Preis-Leistung: ${z(e.preisLeistung)}\n        Umwelt: ${z(e.umwelt)}`);
 }
-
-// Mehrere Außenwände: Investition und GWP je Wand mit deren Dämmdicke, Summe über die Wände (Handrechnung)
-{
-  const Geb = require('../src/gebaeude.js'), Lk = require('../src/lca.js');
-  const fen = (n, b, h) => Array.from({ length: n }, () => ({ b, h }));
-  const san = Geb.berechne({ baujahr: 1955, geschosse: 3, gk: 'auto', uk: 'holz', rahmenanteil: 0.3, wahl: { rahmen: 'pvc', verglasung: 'dreifach' }, waende: [
-    { id: 'n', name: 'Nord', konstr: 'vollstein', dicke: 0.38, quelle: 'annahme', fassade: 120, fenster: fen(6, 1.2, 1.4) },
-    { id: 'o', name: 'Ost', konstr: 'holzGedaemmt', dicke: 0.20, quelle: 'annahme', fassade: 60, fenster: fen(2, 1.0, 1.2) },
-  ] });
-  const ks2 = C.kandidaten(san);
-  let verschieden = 0;
-  for (const k of ks2) {
-    const v = san.varianten.find((x) => `${x.system}-${x.daemmstoff}` === k.id);
-    assert.strictEqual(k.proWand.length, 2, k.id + ': zwei Wände');
-    if (Math.abs(v.proWand[0].d - v.proWand[1].d) > 1e-9) verschieden++;
-    const inv = v.proWand.reduce((s, w) => s + C.investition(v.system, v.daemmstoff, w.d).mid * w.flaeche_m2, 0);
-    const a = v.proWand.reduce((s, w) => s + w.flaeche_m2, 0);
-    assert.ok(Math.abs(a - san.bezugsflaeche_m2) < 1e-6, k.id + ': Summe der Wandflächen = Bezugsfläche');
-    assert.ok(Math.abs(k.invest.gesamt - inv) < 1e-6, k.id + `: Investition je Wand ${k.invest.gesamt} vs ${inv}`);
-    const g = v.proWand.reduce((s, w) => s + Lk.bilanz(v.system, k.konfig, 50, { dicke: () => w.d }).total * w.flaeche_m2, 0);
-    assert.ok(Math.abs(k.gwp[50].gesamt - g) < 1e-6, k.id + ': GWP je Wand');
-    assert.ok(Math.abs(k.invest.m2 * san.bezugsflaeche_m2 - k.invest.gesamt) < 1e-6, k.id + ': je m² = flächengewichtetes Mittel');
-  }
-  assert.ok(verschieden > 0, 'Testfall soll unterschiedliche Dämmdicken je Wand haben');
-  console.log(`kosten.test.js: zwei Außenwände geprüft (${verschieden} Varianten mit unterschiedlicher Dicke je Wand)`);
-}
 console.log('kosten.test.js: alle Prüfungen bestanden');

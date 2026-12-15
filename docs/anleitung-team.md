@@ -3,7 +3,7 @@
 Stand: 22.11.2026. Zum Anschauen und Testen, ohne etwas zu verändern.
 
 ## Worum es geht
-Eine Web-App: Kunde macht ein Foto seiner Hausfassade, beantwortet ein paar Fragen und bekommt drei Empfehlungen für die Dämmung: **beste Qualität**, **bestes Preis-Leistungs-Verhältnis**, **am umweltfreundlichsten**, jeweils mit Preis und CO₂.
+Eine Web-App: Kunde macht ein Foto seiner Hausfassade, beantwortet ein paar Fragen und sieht für die Dämmung die **Lebenszykluskosten** (Modul LCC) und die **CO₂-Bilanz** (Modul LCA).
 
 ## Was in diesem Branch passiert ist
 Alle Bausteine sind jetzt **in einem Branch** zusammengeführt: `claude/relaxed-heisenberg-93x7ty`.
@@ -14,18 +14,18 @@ Alle Bausteine sind jetzt **in einem Branch** zusammengeführt: `claude/relaxed-
 | **Sanierung** (U-Werte, Dämmdicken, Fenster, Brandschutz, mehrere Außenwände) | Branch `claude/U-Werte` (Moritz, vorher `claude/arbeitsbereich`) |
 | **LCA** (CO₂-Vergleich, Konfigurator) | Branch `LCA-Berechnung` (Iris) |
 | **LCC** (Lebenszykluskosten, Reiter „LCC“) | Branch `LCC-Berechnung` |
-| **Kosten und Empfehlung** (aus der Kosten-Excel) | dieser Branch |
+| Preisdaten (aus der Kosten-Excel), genutzt vom LCC | dieser Branch (`src/kosten*.js`); der frühere Reiter „Empfehlung“ ist entfernt (15.12.2026) |
 
 Letzter Abgleich: 15.12.2026, alle drei Branches mit ihrem neuesten Stand übernommen.
 
 - Die Module Sanierung und LCA wurden **kopiert** (zusammengeführt), in den anderen Branches wurde **nichts verändert**.
 - Wer in seinem Branch weiterarbeitet: Änderungen kommen **nicht automatisch** hierher. Dann in diesem Branch `git merge origin/<branchname>` ausführen (oder Bescheid sagen).
-- Die Daten laufen so: Aufmaß → Sanierung → LCA und Kosten/Empfehlung. Details: `docs/schnittstelle-*.md`.
+- Die Daten laufen so: Aufmaß → Sanierung → LCA und LCC. Details: `docs/schnittstelle-*.md`.
 
 ## Zwei Ansichten
 - **Mehrere Außenwände:** Für jede Hausseite ein eigenes Foto. In der einfachen Ansicht unter dem Foto „+ Weitere Außenwand fotografieren“, in der Expertenansicht oben im Reiter Aufmaß die Wand wählen. Die Empfehlung rechnet über alle Wände.
-- **Einfache Ansicht (Standard):** 1. Foto, 2. Angaben (Baujahr, Stockwerke, Wandart, optional Hauswandbreite), 3. Empfehlung. Wenig Text, für Kunden gedacht.
-- **Expertenansicht:** oben rechts auf „Expertenansicht“ klicken (oder `?experte=1` an die Adresse hängen). Dann gibt es fünf Reiter: Aufmaß, Sanierung, LCA, LCC, Empfehlung mit allen Zahlen, Annahmen und änderbaren Gewichten. Hier kann man alles nachprüfen.
+- **Einfache Ansicht (Standard):** 1. Foto, 2. Angaben (Baujahr, Stockwerke, Wandart, optional Hauswandbreite), 3. Ergebnis (Kosten über die Jahre und CO₂). Wenig Text, für Kunden gedacht.
+- **Expertenansicht:** oben rechts auf „Expertenansicht“ klicken (oder `?experte=1` an die Adresse hängen). Dann gibt es vier Reiter: Aufmaß, Sanierung, LCA, LCC mit allen Zahlen und Annahmen. Hier kann man alles nachprüfen.
 
 ## So starten (Mac, Windows, Linux)
 
@@ -43,7 +43,7 @@ npm start
 ```
 Dann im Browser `http://localhost:8000` öffnen.
 
-**Ohne API-Schlüssel: Demo-Modus.** Das ist der Normalfall für alle, die nur reinschauen wollen. Die App erkennt selbst, dass kein Schlüssel da ist, und zeigt „Demo-Modus“. Mit **„Beispielhaus ansehen“** läuft der ganze Ablauf durch: Angaben machen, drei Empfehlungen bekommen, Expertenansicht öffnen. Das Beispielhaus ist ein eingebautes Musterbild mit fest vorgegebenen Flächen, keine echte Erkennung. Eigene Fotos lassen sich ohne Schlüssel nicht automatisch auswerten, die App erklärt das verständlich. Man kann sie in der Expertenansicht von Hand vermessen.
+**Ohne API-Schlüssel: Demo-Modus.** Das ist der Normalfall für alle, die nur reinschauen wollen. Die App erkennt selbst, dass kein Schlüssel da ist, und zeigt „Demo-Modus“. Mit **„Beispielhaus ansehen“** läuft der ganze Ablauf durch: Angaben machen, Ergebnis ansehen, Expertenansicht öffnen. Das Beispielhaus ist ein eingebautes Musterbild mit fest vorgegebenen Flächen, keine echte Erkennung. Eigene Fotos lassen sich ohne Schlüssel nicht automatisch auswerten, die App erklärt das verständlich. Man kann sie in der Expertenansicht von Hand vermessen.
 
 Der Demo-Modus braucht nicht einmal den Server: `python3 -m http.server 8000` im Projektordner reicht auch zum Anschauen.
 
@@ -65,10 +65,10 @@ Der Schlüssel gehört nur in die `.env` auf dem eigenen Rechner. Nie weitergebe
 1. Einfache Ansicht mit Handy oder Rechner durchspielen: Ist es verständlich? Fehlt eine Frage, ist etwas zu viel?
 2. Expertenansicht, Reiter **Sanierung**: Stimmen U-Werte und Dämmdicken für ein Beispielhaus, das ihr kennt?
 3. Reiter **LCA**: Passen die CO₂-Werte zu eurer Excel?
-4. Reiter **Empfehlung**: Sind die **Qualitätsnoten und Gewichte** (unten unter „Annahmen“) sinnvoll? Das sind bisher geschätzte Annahmen aus dem Projektkonzept.
+4. Reiter **LCC**: Passen Zins, Preissteigerung und Nutzungsdauern?
 
 ## Bekannte Lücken (bitte ergänzen oder entscheiden)
-- **Fensterpreise** fehlen in der Kosten-Excel, die Empfehlung gilt nur für die Wand.
+- **Fensterpreise** fehlen in der Kosten-Excel, Kosten und LCC gelten nur für die Wand.
 - **Zeitraum der Folgekosten** steht in der Excel nicht.
 - **Holz oder Aluminium bei Unterkonstruktion und Bekleidung:** nur ein Preis (Faserzement) vorhanden.
 - **Brandschutz** prüft nur den Dämmstoff, nicht die Bekleidung (Holz in Gebäudeklasse 4–5 wäre kritisch).

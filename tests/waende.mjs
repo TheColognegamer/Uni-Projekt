@@ -1,5 +1,5 @@
 // Mehrere Außenwände im Browser (Attrappe): je Wand ein Foto im Kundenablauf, Aufmaß je Wand getrennt,
-// Kosten und Empfehlung über alle Wände, Wechsel der Zielwand in der Expertenansicht lädt das Foto dieser Wand.
+// Kosten (Modul LCC) über alle Wände, Wechsel der Zielwand in der Expertenansicht lädt das Foto dieser Wand.
 // Aufruf: node tests/waende.mjs foto.png [bildordner]
 import { createRequire } from 'module'; import { spawn } from 'node:child_process';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -38,9 +38,9 @@ async function lauf(name, viewport, mobil) {
   ok(Math.abs(s2.summe - (s2.netto[0] + s2.netto[1])) < 0.01, `${name}: Summe der Wände stimmt nicht`);
   const kopf = await pg.textContent('.k-kopf p');
   ok(kopf.includes('(2 Wände)'), `${name}: Ergebnis nennt die Wände nicht (${kopf})`);
-  // Kosten über beide Wände: Investition = Summe je Wand
-  const inv = await pg.evaluate(() => { const k = window.KostenUI.ergebnis().empfehlung.preisLeistung; return [k.invest.gesamt, k.proWand.reduce((s, w) => s + w.invest, 0), k.proWand.length]; });
-  ok(inv[2] === 2 && Math.abs(inv[0] - inv[1]) < 0.01, `${name}: Investition nicht je Wand summiert (${inv})`);
+  // Kosten über beide Wände: Modul LCC (Rebecca) rechnet mit der Summe der Wandflächen
+  const inv = await pg.evaluate(() => { const r = window.LccUI.ergebnis(); return [r.flaeche, r.guenstigste.gesamt.summe]; });
+  ok(Math.abs(inv[0] - s2.summe) < 0.01, `${name}: LCC nicht über beide Wände (${inv[0]} / ${s2.summe})`);
   // Wandaufbau gilt für beide Wände
   const dicken = await pg.evaluate(() => window.SanierungUI.waende().map((w) => w.dicke));
   ok(dicken.every((d) => Math.abs(d - 0.36) < 1e-9), `${name}: Wandstärke nicht für alle Wände gesetzt (${dicken})`);
@@ -72,7 +72,7 @@ async function lauf(name, viewport, mobil) {
   await pg.click('#kNeu'); ok((await pg.evaluate(() => window.SanierungUI.waende().length)) === 1, `${name}: „Neues Foto“ setzt die Wände nicht zurück`);
   const ov = await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1); ok(!ov, `${name}: seitliches Scrollen`);
   ok(!errs.length, `${name}: Konsolenfehler ${errs.join(' | ')}`);
-  console.log(`${name}: Wände ${s2.netto.map((x) => x.toFixed(1)).join(' + ')} = ${s2.summe.toFixed(1)} m², Investition Preis-Leistung ${Math.round(inv[0])} €`);
+  console.log(`${name}: Wände ${s2.netto.map((x) => x.toFixed(1)).join(' + ')} = ${s2.summe.toFixed(1)} m², LCC günstigste ${Math.round(inv[1])} €`);
   await ctx.close();
 }
 await lauf('desktop', { width: 1280, height: 900 }, false);

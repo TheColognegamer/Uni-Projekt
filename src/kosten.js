@@ -2,9 +2,7 @@
  * Rein funktional, ohne DOM -> in Node testbar. Daten und Annahmen: src/kosten-data.js
  *
  * Eingang: Ergebnis des Sanierungsmoduls (window.SanierungUI.ergebnis(), Ereignis 'sanierung'):
- *   varianten[] { system, daemmstoff, unterkonstruktion, d, dTheoretisch, uNeu, erfuellt, brandschutz, warnungen, proWand[] }, bezugsflaeche_m2
- *   Mehrere Außenwände: Investition und GWP werden je Wand mit deren Dämmdicke gerechnet (proWand[]) und summiert;
- *   die Werte je m² sind dann flächengewichtete Mittel. Ohne proWand[] gilt die Dicke d für die ganze Fläche.
+ *   varianten[] { system, daemmstoff, unterkonstruktion, d, dTheoretisch, uNeu, erfuellt, brandschutz, warnungen }, bezugsflaeche_m2
  * Rechenweg:
  *   Investition [€/m²]  = Preis(System, Dämmstoff) + Zuschlag je 20 mm Abweichung von 160 mm   (nur WDVS; Preisspanne aus der Excel)
  *   LCC [€/m²]          = Investition + Folgekosten (Barwert, je System)
@@ -55,22 +53,10 @@
       const konfig = v.system === 'wdvs'
         ? { daemmstoff: v.daemmstoff, putz: opts.putz || 'mineralisch' }
         : { daemmstoff: v.daemmstoff, uk: v.unterkonstruktion || 'holz', bekleidung: opts.bekleidung || 'holz' };
-      // Teilflächen: je Außenwand eigene Dämmdicke (Modul Sanierung, proWand[]), sonst eine Fläche mit der Dicke d
-      const pw = (v.proWand || []).filter((w) => w.flaeche_m2 > 0 && w.d > 0);
-      const teile = pw.length ? pw.map((w) => ({ id: w.id, name: w.name, a: w.flaeche_m2, d: w.d })) : [{ id: null, name: null, a: area, d: v.d }];
-      const aSum = teile.reduce((s, t) => s + t.a, 0);
+      const ctx = { dicke: () => v.d };
       const gwp = {};
-      for (const T of [30, 50]) {
-        const g = { gesamt: 0, herstellung: 0, ersatz: 0, entsorgung: 0 };
-        for (const t of teile) { const b = L.bilanz(v.system, konfig, T, { dicke: () => t.d }); g.gesamt += b.total * t.a; g.herstellung += b.herstellung * t.a; g.ersatz += b.ersatz * t.a; g.entsorgung += b.entsorgung * t.a; }
-        gwp[T] = { m2: g.gesamt / aSum, gesamt: g.gesamt * (area / aSum), herstellung: g.herstellung / aSum, ersatz: g.ersatz / aSum, entsorgung: g.entsorgung / aSum };
-      }
-      const invTeile = teile.map((t) => ({ ...t, inv: investition(v.system, v.daemmstoff, t.d) }));
-      const inv = {
-        mid: invTeile.reduce((s, t) => s + t.inv.mid * t.a, 0) / aSum, lo: invTeile.reduce((s, t) => s + t.inv.lo * t.a, 0) / aSum, hi: invTeile.reduce((s, t) => s + t.inv.hi * t.a, 0) / aSum,
-        hinweise: [...new Set(invTeile.flatMap((t) => t.inv.hinweise))],
-      };
-      const folge = K.FOLGEKOSTEN[v.system];
+      for (const T of [30, 50]) { const b = L.bilanz(v.system, konfig, T, ctx); gwp[T] = { m2: b.total, gesamt: b.total * area, herstellung: b.herstellung, ersatz: b.ersatz, entsorgung: b.entsorgung }; }
+      const inv = investition(v.system, v.daemmstoff, v.d), folge = K.FOLGEKOSTEN[v.system];
       const q = qualitaet(v.system, v.daemmstoff, opts.gewichte);
       const bs = v.brandschutz || null;
       const hinweise = [...inv.hinweise, ...(v.warnungen || [])];
@@ -86,7 +72,6 @@
         folge: { m2: folge, gesamt: folge * area },
         lcc: { m2: inv.mid + folge, lo: inv.lo + folge, hi: inv.hi + folge, gesamt: (inv.mid + folge) * area, gesamtLo: (inv.lo + folge) * area, gesamtHi: (inv.hi + folge) * area },
         gwp, qualitaet: q, hinweise,
-        proWand: pw.length ? invTeile.map((t) => ({ id: t.id, name: t.name, flaeche_m2: t.a, d: t.d, invest: t.inv.mid * t.a })) : null,
       });
     }
     return out;

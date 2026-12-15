@@ -82,6 +82,13 @@ async function lauf(name, viewport, mobil) {
   ok(await pg.evaluate(() => !!document.querySelector('#tabSanierung #sanEinfach') && document.getElementById('sBaujahr').value === '1956'), `${name}: Abfrage nicht im Reiter Sanierung oder Baujahr dort anders`);
   await pg.click('#modeBtn'); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => !!document.querySelector('#kAngaben #sanEinfach')) && (await swSchritt(pg)) !== null, `${name}: Abfrage nach dem Rückschalten nicht wieder eingehängt`);
+  // Gleiche Zahlen in einfacher und Expertenansicht: CO₂-Kurzübersicht = Konfigurator im LCA-Reiter (Standardeinstellungen), Kosten = LCC-Reiter
+  await pg.click('#modeBtn'); await pg.click('.tabs [data-tab=tabLca]'); await pg.waitForTimeout(400);
+  const gl = await pg.evaluate(() => { const e = window.LcaUI.ergebnis(), k = window.LcaUI.kurzuebersicht(); const r = (x) => [Math.round(x.r[30].summe), Math.round(x.r[50].summe)];
+    return { modus: e.dickeModus, a: r(e.a), b: r(e.b), ka: r(k.varianten[0]), kb: r(k.varianten[1]), na: e.a.name, nb: e.b.name, kna: k.varianten[0].name, knb: k.varianten[1].name }; });
+  ok(gl.na === gl.kna && gl.nb === gl.knb, `${name}: Aufbau im LCA-Reiter ≠ Aufbau der Kurzübersicht (${gl.na} / ${gl.kna})`);
+  ok(JSON.stringify(gl.a) === JSON.stringify(gl.ka) && JSON.stringify(gl.b) === JSON.stringify(gl.kb), `${name}: CO₂ im LCA-Reiter ≠ CO₂ in der einfachen Ansicht (${JSON.stringify(gl)})`);
+  await pg.click('.tabs [data-tab=tabAufmass]'); await pg.click('#modeBtn'); await pg.waitForTimeout(200);
   // Umschalter Expertenansicht
   await pg.click('#modeBtn'); await pg.waitForTimeout(200);
   ok((await sichtbar(pg, '.topbar .tabs')) && (await sichtbar(pg, '#tabAufmass')) && !(await sichtbar(pg, '#kunde')), `${name}: Expertenansicht nicht sichtbar`);

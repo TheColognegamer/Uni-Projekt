@@ -11,6 +11,25 @@
   if (!root) return;
   const K = window.Kosten;
 
+  // Gleiche Zahlen in beiden Ansichten: Die Kosten (LCC) und die CO₂-Kurzübersicht (LCA) rechnen mit der Plattendicke (2-cm-Schritte).
+  // Der LCA-Reiter startet mit „exakt“; hier einmalig auf „Plattendicke“ stellen (über sein eigenes Auswahlfeld, Iris' Code bleibt unverändert).
+  // Wer im LCA-Reiter danach etwas anderes wählt, behält das.
+  function lcaDickeAbgleichen() {
+    const tab = document.getElementById('tabLca'); if (!tab) return;
+    let fertig = false;
+    const los = () => {
+      const sel = tab.querySelector('select[data-st=dickeModus]');
+      if (!sel || fertig) return fertig;
+      fertig = true;
+      if (sel.value !== 'platte') { sel.value = 'platte'; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      return true;
+    };
+    if (los()) return;
+    const mo = new MutationObserver(() => { if (los()) mo.disconnect(); });
+    mo.observe(tab, { childList: true, subtree: true });
+  }
+  lcaDickeAbgleichen();
+
   // ---------- Angaben: Abfrage aus dem Modul Sanierung einhängen ----------
   const SE = () => window.SanierungEinfach;
   const sw = $('sanEinfach'), swHeim = document.createComment(' Platz von #sanEinfach ');

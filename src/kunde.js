@@ -271,6 +271,17 @@
     else if (swNeu) { swNeu = false; SE().zeige('baujahr', 0); }
     else { const z = SE().zustand(); SE().zeige(z.schritt, z.wand); }
   }
+  // Kommt das Aufmaß, während ein Feld von „Fläche und Fenster“ den Fokus hat, aktualisiert die Abfrage nur den Infotext, die Felder
+  // behalten alte Werte (z. B. 250 m²). Hier die gemessenen Werte in die gesperrten Felder schreiben; die Rechnung selbst war nie betroffen.
+  function flaecheFelderAbgleichen() {
+    const step = sw && sw.querySelector('.sw-step[data-step=flaeche]'); if (!step || step.hidden || !SE()) return;
+    const w = SU().waende()[SE().zustand().wand]; if (!w || w.quelle !== 'aufmass') return;
+    const setze = (id, v) => { const el = $(id); if (el && el.value !== String(v)) el.value = String(v); };
+    setze('wFassade', w.fassade); setze('wAnz', w.fenster.length);
+    ['wFassade', 'wAnz', 'wB', 'wH'].forEach((id) => { if ($(id)) $(id).disabled = true; });
+    if (w.fenster.length) { setze('wB', w.fenster[0].b); setze('wH', w.fenster[0].h); }
+  }
+  window.addEventListener('sanierung', () => setTimeout(flaecheFelderAbgleichen, 0));
   // „Zurück zum Foto“ bei der ersten Frage, „Kosten und CO₂ anzeigen“ erst bei „Dämmung nach GModG“
   const knopfBeiSchritt = (step, knopf) => {
     const el = sw && sw.querySelector(`.sw-step[data-step=${step}]`); if (!el) return;
@@ -414,8 +425,8 @@
   }
   const MEHR = [
     ['Zins, Zeitraum und Preissteigerung ändern', 'Betrachtungszeitraum, Zinssatz, Preissteigerung und Nutzungsdauern einstellen.', () => inReiter('tabLcc', '#lccAnnahmen')],
-    ['Eigene Aufbauten und Fenster für die CO₂-Bilanz', 'Dämmstoff, Putz oder Bekleidung, Rahmen und Verglasung frei wählen, zwei Aufbauten vergleichen.', () => inReiter('tabLca')],
-    ['Aufbau, Dämmstoff und Preisliste im Detail', 'Alle Kostenpositionen je Variante, Zahlungsplan und Dämmdicken.', () => inReiter('tabLcc', '#lccDetail')],
+    ['Eigene Aufbauten und Fenster wählen', 'Dämmstoff, Putz oder Bekleidung, Rahmen und Verglasung frei wählen, zwei Aufbauten vergleichen.', () => inReiter('tabLca')],
+    ['Preisliste im Detail', 'Alle Kostenpositionen je Variante, Zahlungsplan und Dämmdicken.', () => inReiter('tabLcc', '#lccDetail')],
     ['Von Hand nachmessen', 'Wand, Fenster und Maßstab selbst setzen oder die erkannten Flächen korrigieren.', () => inReiter('tabAufmass')],
     ['Quellen und Annahmen', 'Datengrundlagen, Annahmen und was nicht enthalten ist, zur Nachprüfung.', () => inReiter('tabLcc', '#lccAnnahmen')],
   ];
@@ -424,12 +435,9 @@
     ['PDF CO₂-Bilanz', () => datei('lcaPdf', 'tabLca')],
     ['CSV CO₂-Tabelle', () => datei('lcaCsv', 'tabLca')],
   ];
-  function mehrBlock() {
-    return `<section class="k-mehr" aria-labelledby="kMehrTitel"><h3 id="kMehrTitel">Genauer rechnen und nachprüfen</h3>
-      <ul class="k-mehr-liste">${MEHR.map((m, i) => `<li><button type="button" class="k-mehr-knopf" data-mehr="${i}"><b>${esc(m[0])}</b><small>${esc(m[1])}</small></button></li>`).join('')}</ul>
-      <p class="k-mehr-dateien"><span>Berichte herunterladen:</span>${MEHR_DATEIEN.map((m, i) => `<button type="button" class="btn" data-datei="${i}">${esc(m[0])}</button>`).join('')}</p>
-    </section>`;
-  }
+  // Die Einstiege in die Expertenreiter stehen als schlichte Links dort, wo sie inhaltlich hingehören (Kosten, CO₂, Fußzeile).
+  const mehrLinks = (...idx) => `<p class="k-links">${idx.map((i) => `<button type="button" class="k-link" data-mehr="${i}">${esc(MEHR[i][0])}</button>`).join('<span aria-hidden="true"> · </span>')}</p>`;
+  const dateiLinks = () => `<p class="k-links"><span>Berichte:</span>${MEHR_DATEIEN.map((m, i) => `<button type="button" class="k-link" data-datei="${i}">${esc(m[0])}</button>`).join('<span aria-hidden="true"> · </span>')}</p>`;
 
   function ergebnis(erg) {
     const st = window.AufmassUI.status(), san = window.SanierungUI.ergebnis();
@@ -441,8 +449,11 @@
         <p>Für ${num(san.bezugsflaeche_m2)} m² Außenwand${san.waende && san.waende.length > 1 ? ` (${san.waende.length} Wände)` : ''}, Baujahr ${geb.baujahr}, ${geb.geschosse} Geschosse. Fenster sind in den Kosten nicht enthalten.</p></div>
       ${san.waende && san.waende.length > 1 ? `<p class="k-wand-liste">${san.waende.map((x) => `${esc(x.name)}: ${num(x.netto_m2)} m²`).join(' · ')}</p>` : ''}
       ${lccBlock(erg)}
+      ${mehrLinks(0, 2)}
       <div id="kCo2"></div>
-      ${mehrBlock()}
+      ${mehrLinks(1)}
+      ${dateiLinks()}
+      ${mehrLinks(4, 3)}
       <p class="k-fuss">${fuss}</p>
       <div class="k-aktionen"><button type="button" class="btn" id="kAendern">Angaben ändern</button><button type="button" class="btn" id="kNeu">Neues Foto</button><button type="button" class="btn btn-quiet" id="kDetails">Alle Zahlen ansehen</button></div>`;
     $('kErgebnis').querySelectorAll('[data-mehr]').forEach((b) => b.addEventListener('click', () => MEHR[+b.dataset.mehr][2]()));

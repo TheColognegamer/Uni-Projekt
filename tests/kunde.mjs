@@ -42,6 +42,13 @@ async function lauf(name, viewport, mobil) {
   ok(await pg.isDisabled('#wWeiter'), `${name}: Weiter ohne Baujahr möglich`);
   await pg.fill('#wBaujahr', '1985'); ok(/1950 bis 1970/.test(await pg.textContent('#wKlasse')), `${name}: Hinweis Baujahr außerhalb 1950–1970 fehlt`);
   if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-3-angaben.png` });
+  // Aufmaß trifft ein, während „Fläche und Fenster“ offen ist: Felder zeigen die gemessenen Werte, nicht die alten Vorgaben
+  await pg.fill('#wBaujahr', '1956');
+  for (let k = 0; k < 20 && (await swSchritt(pg)) !== 'flaeche'; k++) { if ((await swSchritt(pg)) === 'dicke') await pg.fill('#wDicke', '36.5'); await pg.click('#wWeiter'); await pg.waitForTimeout(60); }
+  await pg.focus('#wFassade');
+  await pg.evaluate(() => { const U = window.SanierungUI; U.setzeWand(0, { fassade: 78.9, fenster: Array.from({ length: 7 }, () => ({ b: 1.7, h: 1.2 })) }); U.waende()[0].quelle = 'aufmass'; window.dispatchEvent(new CustomEvent('sanierung', { detail: U.ergebnis() })); });
+  await pg.waitForTimeout(150);
+  ok((await pg.inputValue('#wFassade')) === '78.9' && (await pg.inputValue('#wAnz')) === '7', `${name}: Felder zeigen nach dem Aufmaß nicht die gemessenen Werte (${await pg.inputValue('#wFassade')} / ${await pg.inputValue('#wAnz')})`);
   await abfrage(pg);
   ok(!(await pg.isVisible('#tabSanierung')), `${name}: Reiter Sanierung in der einfachen Ansicht sichtbar`);
   const cards = await pg.$$eval('.k-card', (e) => e.map((x) => ({ t: x.querySelector('h3').textContent, l: [...x.querySelectorAll('.k-label')].map((y) => y.textContent).join(' + '), p: x.querySelector('.k-preis').textContent })));
@@ -58,7 +65,7 @@ async function lauf(name, viewport, mobil) {
   ok((await pg.textContent('.k-kopf p')).includes('Baujahr 1956'), `${name}: Ergebnis nennt das Baujahr aus der Abfrage nicht`);
   await pg.waitForTimeout(900); if (shots) await pg.screenshot({ path: `${shots}/kunde-${name}-4-ergebnis.png`, fullPage: true });
   // Genauer rechnen und nachprüfen: führt in die Reiter der Expertenansicht, Berichte laden ohne Wechsel
-  ok((await pg.$$eval('[data-mehr]', (e) => e.length)) === 5 && (await pg.$$eval('[data-datei]', (e) => e.length)) === 3, `${name}: Bereich „Genauer rechnen und nachprüfen“ unvollständig`);
+  ok((await pg.$$eval('[data-mehr]', (e) => e.length)) === 5 && (await pg.$$eval('[data-datei]', (e) => e.length)) === 3, `${name}: Links zu den Expertenreitern oder Berichten unvollständig`);
   const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 8000 }).catch(() => null), pg.click('[data-datei="2"]')]);
   ok(dl && /\.csv$/i.test(dl.suggestedFilename()), `${name}: CSV-Download aus der einfachen Ansicht fehlgeschlagen (${dl && dl.suggestedFilename()})`);
   ok(!(await sichtbar(pg, '.topbar .tabs')), `${name}: Download hat in die Expertenansicht gewechselt`);

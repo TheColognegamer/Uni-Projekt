@@ -196,14 +196,7 @@ body:not(.experte) .topbar-in { min-height: 56px; }
 }
 
 /* Genauer rechnen und nachprüfen */
-.k-mehr { margin-top: 36px; }
-.k-mehr h3 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 12px; }
-.k-mehr-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.k-mehr-knopf { width: 100%; height: 100%; text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 14px 16px; border: 0; border-radius: var(--r-l, 16px); background: var(--surface); box-shadow: var(--shadow-1); color: var(--fg); font: inherit; cursor: pointer; }
-.k-mehr-knopf:hover { box-shadow: var(--shadow-2); }
-.k-mehr-knopf b { font-weight: 600; font-size: 15px; }
-.k-mehr-knopf small { color: var(--fg-2); font-size: 13px; line-height: 1.35; }
-.k-mehr-dateien { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
-.k-mehr-dateien span { color: var(--fg-2); font-size: 14px; margin-right: 4px; }
 .k-link { border: 0; background: none; padding: 0; color: var(--brand); font: inherit; font-size: 13.5px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
-@media (max-width: 560px) { .k-mehr-liste { grid-template-columns: 1fr; } }
+
+
+.k-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 10px 0 0; font-size: 13.5px; color: var(--fg-2); }
